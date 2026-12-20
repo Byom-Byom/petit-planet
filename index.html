@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쁘띠플래닛 숙제</title>
+<meta name="description" content="쁘띠플래닛의 일일 숙제를 확인하고, 완료한 항목을 체크하여 관리할 수 있는 팬 페이지입니다.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="쁘띠플래닛 숙제">
+<meta property="og:description" content="쁘띠플래닛의 일일 숙제를 확인하고, 완료한 항목을 체크하여 관리할 수 있는 팬 페이지입니다.">
+<meta property="og:url" content="https://byom-byom.github.io/petit-planet/">
+<meta property="og:image" content="https://byom-byom.github.io/petit-planet/assets/og/daily.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/img/daily.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/menu.css">
+<link rel="stylesheet" href="style.css">
+<script>try { if (localStorage.getItem('petit-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
+</head>
+<body data-tab="must">
+<div class="scene" aria-hidden="true">
+  <img class="shot farm" src="img/farm.jpg" alt="" decoding="sync">
+  <img class="shot tea" src="img/tea.jpg" alt="" decoding="sync">
+  <img class="shot snow" src="img/snow.jpg" alt="" decoding="sync">
+  <img class="shot moon" src="img/moon.jpg" alt="" decoding="sync">
+</div>
+<header class="brand">
+  <h1><img src="assets/img/planet-logo.webp" alt="쁘띠플래닛 숙제"></h1>
+  <nav class="pages" aria-label="페이지"><a href="index.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 14.6A8.600 8.600 0 0 1 9.400 3.700a8.600 8.600 0 1 0 10.900 10.900z"/><path d="M16.800 3.500l1 2.400 2.600.2-2 1.700.6 2.500-2.200-1.300-2.200 1.300.6-2.500-2-1.700 2.600-.2z"/></svg>숙제</a><a href="farm/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20v-7C5.800 13 3 9.700 3 5c4.700 0 7.600 2 8.700 5.800C12.700 7.700 15.500 5.500 21 5.500c0 5-3 8-8 8V20z"/><path d="M4 21.500c3-2.600 13-2.600 16 0z"/></svg>농사</a><a href="flower/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.500a4.200 4.200 0 0 1 4.100 5.100 4.200 4.200 0 1 1 1.300 8.100 4.200 4.200 0 1 1-7.400 3.200 4.200 4.200 0 1 1-5.200-6.600A4.200 4.200 0 1 1 7.900 7.600 4.200 4.200 0 0 1 12 2.500zM12 9.300a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>꽃</a></nav>
+  <div class="side"><button type="button" id="theme"><svg class="sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.200v2M1.800 10h2M16.200 10h2M4.200 4.200l1.400 1.400M14.400 14.400l1.400 1.400M4.200 15.800l1.400-1.400M14.400 5.600l1.400-1.400"/></svg><svg class="moon-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.800 12.300A7.200 7.200 0 0 1 7.700 3.200a7.200 7.200 0 1 0 9.100 9.100z"/></svg></button><button type="button" id="official" popovertarget="planet-links" aria-label="공식 링크"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M6.400 14.200C3.600 16 2 17.700 2.500 18.600c.8 1.400 5.900-.4 11.500-3.600s9.500-6.800 8.700-8.200c-.5-.9-2.800-.6-5.900.6"/></svg><span>공식 링크</span></button><button type="button" popovertarget="byom-links" aria-label="뵴: 홈 사이트와 GitHub"><img src="assets/img/byom.svg" alt=""></button></div>
+  <nav class="links" id="planet-links" popover aria-label="공식 링크">
+    <a href="https://planet.hoyoverse.com/ko-kr/home" target="_blank" rel="noopener">공식 홈페이지<span>planet.hoyoverse.com</span></a>
+    <a href="https://act.hoyolab.com/planet/mx-community/signin/index.html?hyl_auth_required=true&amp;hyl_presentation_style=fullscreen&amp;lang=ko-kr#/pages/index?act_id=e202611201450041&amp;biz=planet" target="_blank" rel="noopener">출석 체크<span>HoYoLAB</span></a>
+    <a href="https://planet.hoyoverse.com/ko-kr/redeem" target="_blank" rel="noopener">교환 코드 입력<span>공식 홈페이지</span></a>
+    <a href="https://www.hoyolab.com/circles/10/" target="_blank" rel="noopener">커뮤니티<span>HoYoLAB</span></a>
+    <a href="https://cafe.naver.com/petitplanetofficial" target="_blank" rel="noopener">공식 카페<span>네이버</span></a>
+    <a href="https://discord.com/invite/petitplanetofficial" target="_blank" rel="noopener">공식 디스코드<span>Discord</span></a>
+    <a href="https://x.com/PetitPlanet_KR" target="_blank" rel="noopener">공식 X<span>@PetitPlanet_KR</span></a>
+    <a href="https://www.youtube.com/@PetitPlanet_KR" target="_blank" rel="noopener">공식 유튜브<span>YouTube</span></a>
+  </nav>
+  <nav class="links" id="byom-links" popover aria-label="뵴 링크">
+    <a href="https://byombyom.com" target="_blank" rel="noopener">뵴 홈 사이트<span>byombyom.com</span></a>
+    <a href="https://github.com/Byom-Byom" target="_blank" rel="noopener">GitHub<span>Byom-Byom</span></a>
+  </nav>
+</header>
+<main class="sheet">
+  <div class="now">
+    <div class="when">
+      <p id="date"></p>
+      <p>오전 7시 초기화</p>
+    </div>
+    <p class="clock num" id="clock"></p>
+  </div>
+  <div class="bar">
+  <div class="tabs" role="tablist" aria-label="할 일 묶음">
+    <button type="button" role="tab" id="tab-must" data-to="must" aria-controls="list">하루 필수<span class="num"></span></button>
+    <button type="button" role="tab" id="tab-near" data-to="near" aria-controls="list">이웃</button>
+    <button type="button" role="tab" id="tab-perk" data-to="perk" aria-controls="list">콘텐츠<span class="num"></span></button>
+    <button type="button" role="tab" id="tab-event" data-to="event" aria-controls="list">이벤트<span class="num"></span></button>
+    <button type="button" role="tab" id="tab-free" data-to="free" aria-controls="list">선택<span class="num"></span></button>
+  </div>
+  <div class="acts"><button type="button" class="pill" id="edit-open">항목 편집</button><button type="button" class="pill" id="clear">체크 해제</button></div>
+  </div>
+  <section class="earn">
+    <h2>상시 수익</h2>
+    <ul>
+      <li><span>낚시, 해안·꽃 채집</span><span><svg viewBox="0 0 14 14" role="img" aria-label="다음"><path d="M2 7h10M8 3l4 4-4 4"/></svg>제철 생선탕, 해물찜, 꽃차</span><span><svg viewBox="0 0 14 14" role="img" aria-label="다음"><path d="M2 7h10M8 3l4 4-4 4"/></svg>판매</span></li>
+    </ul>
+  </section>
+  <h2 class="hush">할 일 목록</h2>
+  <div class="lists" id="list" role="tabpanel">
+    <div data-list="must"></div>
+    <div data-list="near" hidden></div>
+    <div data-list="perk" hidden></div>
+    <header class="season" hidden><h2>눈맞이 시즌</h2><p>2027년 2월 22일 오전 6시 59분까지</p></header>
+    <div data-list="event" hidden></div>
+    <div data-list="free" hidden></div>
+    <section class="story" hidden>
+      <header><h3>시즌 스토리</h3></header>
+      <ol>
+        <li class="open"><img src="img/story1.webp" alt="" width="415" height="222"><p><b>1장</b>온천 속 눈보라</p></li>
+        <li data-open="2026-12-23T07:00+09:00"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3"/><rect x="4.5" y="10.5" width="15" height="10.5" rx="3"/></svg></i><p><b>2장</b><span>12월 23일 오전 7시</span></p></li>
+        <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3"/><rect x="4.5" y="10.5" width="15" height="10.5" rx="3"/></svg></i><p><b>3장</b>앞 이야기를 마치면 열림</p></li>
+        <li data-open="2027-01-20T07:00+09:00"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3"/><rect x="4.5" y="10.5" width="15" height="10.5" rx="3"/></svg></i><p><b>파트 2</b><span>1월 20일 오전 7시</span></p></li>
+      </ol>
+    </section>
+  </div>
+  <p class="credit">팬이 만든 비공식 페이지 © COGNOSPHERE <button type="button" id="rights">저작권 안내</button></p>
+</main>
+<dialog id="picker" aria-labelledby="pick-title">
+  <h2 id="pick-title" tabindex="-1" autofocus></h2>
+  <p id="pick-avoid"></p>
+  <input type="search" id="pick-word" placeholder="물건 이름 찾기" aria-label="물건 이름 찾기" autocomplete="off">
+  <div id="pick-kinds" role="group" aria-label="좋아하는 종류"></div>
+  <p id="pick-note" aria-live="polite"></p>
+  <ul id="pick-list"></ul>
+  <form method="dialog"><button type="button" class="pill" id="pick-hide">이웃 숨기기</button><button class="pill">완료</button></form>
+</dialog>
+<dialog id="editor" aria-labelledby="edit-title">
+  <h2 id="edit-title" tabindex="-1" autofocus>항목 편집</h2>
+  <form id="edit-add"><input type="text" id="edit-word" maxlength="40" aria-label="새 항목 이름" autocomplete="off"><button class="pill">추가</button></form>
+  <p id="edit-note" aria-live="polite"></p>
+  <div id="edit-list"></div>
+  <form method="dialog"><button class="pill">완료</button></form>
+</dialog>
+<div id="carry" popover="manual" aria-hidden="true"></div>
+<dialog id="notice" aria-labelledby="notice-title">
+  <h2 id="notice-title">저작권 안내</h2>
+  <p>이 페이지는 팬이 만든 비상업 페이지이며 HoYoverse와 관계가 없습니다. 게임 로고와 시즌 스토리 그림, 이웃 얼굴 아이콘, 캐릭터의 권리는 COGNOSPHERE에 있으며, 배경 그림은 AI로 생성한 2차 창작물입니다.</p>
+  <p lang="en">Copyright © COGNOSPHERE. All Rights Reserved. All other property not derived from Petit Planet, and all rights, title, and interest therein (including intellectual property rights), belong to their respective rights holders.</p>
+  <form method="dialog"><button class="pill">닫기</button></form>
+</dialog>
+<script src="assets/theme.js"></script>
+<script src="list.js"></script>
+<script src="drag.js"></script>
+<script src="pals.js"></script>
+<script src="mine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

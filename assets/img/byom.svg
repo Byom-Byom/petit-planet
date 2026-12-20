@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 91 84" width="182" height="168" shape-rendering="crispEdges">
+<defs>
+<filter id="look" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+<feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="grow"/>
+<feFlood flood-color="#08090c" result="ink"/>
+<feComposite in="ink" in2="grow" operator="in" result="outline"/>
+<feOffset in="outline" dx="3" dy="3" result="drop"/>
+<feMerge result="body"><feMergeNode in="drop"/><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge>
+<feGaussianBlur in="body" stdDeviation="5" result="blur"/>
+<feFlood flood-color="#b3f835" flood-opacity="0.45"/>
+<feComposite in2="blur" operator="in" result="glow"/>
+<feMerge><feMergeNode in="glow"/><feMergeNode in="body"/></feMerge>
+</filter>
+</defs>
+<g filter="url(#look)">
+<g fill="#4ac240"><rect x="35" y="0" width="14" height="7"/><rect x="28" y="7" width="7" height="7"/></g>
+<g fill="#b3f835"><rect x="14" y="14" width="35" height="7"/><rect x="7" y="21" width="49" height="7"/><rect x="0" y="28" width="14" height="14"/><rect x="28" y="28" width="7" height="14"/><rect x="49" y="28" width="14" height="14"/><rect x="0" y="42" width="7" height="7"/><rect x="14" y="42" width="35" height="7"/><rect x="56" y="42" width="7" height="7"/><rect x="7" y="49" width="14" height="7"/><rect x="42" y="49" width="14" height="7"/></g>
+<g fill="#ff9cac"><rect x="7" y="42" width="7" height="7"/><rect x="49" y="42" width="7" height="7"/></g>
+<g fill="#f8f9f6"><rect x="14" y="28" width="14" height="14"/><rect x="35" y="28" width="14" height="14"/></g>
+<g fill="#08090c"><rect x="18" y="32" width="6" height="6"/><rect x="39" y="32" width="6" height="6"/><rect x="30" y="43" width="3" height="2"/></g>
+<g fill="#f8f9f6"><rect x="19" y="33" width="2" height="2"/><rect x="40" y="33" width="2" height="2"/></g>
+</g>
+</svg>
