@@ -243,7 +243,7 @@ function listGifts() {
 }
 function countPicked() {
   const log = logging(), all = wants(who), left = all.filter(w => !gave(who, w));
-  $('pick-rest').textContent = left.length ? `남은 빈칸: ${left.join(', ')}` : '이웃 자료를 모두 채웠습니다.';
+  $('pick-rest').textContent = left.length ? `남은 빈칸: ${left.join(', ')}` : `별지기님의 ${who.name}에 대한 애정이 확인되었어요!`;
   $('pick-note').textContent = log ? `${all.length - left.length} / ${all.length} 채움` : `${picked(who).length}개 담음`;
   for (const b of $('pick-list').querySelectorAll('button')) {
     const on = log ? !left.includes(b.dataset.name) : picked(who).includes(b.dataset.name);
