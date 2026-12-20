@@ -112,6 +112,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .keep { margin-top: 10px; color: var(--soft); font-size: 14px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px; margin-top: 6px; }
 .pal { padding: 10px 14px 14px; border-radius: 18px; background: var(--pop); }
+[data-theme=light] .pal { box-shadow: inset 0 0 0 1px var(--on); }
 .pal.loved { --soft: color-mix(in srgb, var(--ink), var(--pop) 12%); background: color-mix(in srgb, var(--pop), var(--star) 30%); box-shadow: inset 0 0 0 2px var(--star); }
 [data-theme=dark] .pal.loved { background: #5c3a35; }
 .lifted { opacity: .45; }
@@ -132,7 +133,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gift.past { border-style: dashed; color: var(--soft); background: var(--shut); }
 .gift.past .was { display: block; }
 .met .fav::after { content: "COMPLETE"; position: absolute; top: -18px; left: calc(50% + 6px); padding: 0 7px; border-radius: 5px; background: var(--star); color: var(--tick); font-size: 11px; font-weight: 700; line-height: 17px; letter-spacing: .03em; pointer-events: none; }
-.gift[aria-pressed=true] { border-color: var(--on); border-style: solid; background: var(--star); color: var(--tick); }
+.gift[aria-pressed=true] { border-color: var(--star); border-style: solid; background: var(--star); color: var(--tick); }
+.loved .gift[aria-pressed=true] { border-color: var(--on); }
 .more { min-height: 32px; padding: 4px 6px 4px 0; border: 0; background: none; font-size: 15px; line-height: 1.3; text-decoration: underline; text-underline-offset: 4px; }
 [data-list=perk] ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; }
 [data-list=perk] .name { flex: none; }
