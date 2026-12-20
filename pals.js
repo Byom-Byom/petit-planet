@@ -16,7 +16,12 @@ const HEART = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17S2.5 1
 const palOf = id => PALS.find(p => p.id === id);
 const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
 const face = id => `<img class="face" src="img/pals/${id}.webp" alt="" decoding="sync" draggable="false">`;
-let order, here, hide, fav, gifts, mine;
+const AGO = ['오늘', '어제', '그제'];
+let order, here, hide, fav, gifts, mine, ago = 0;
+function heartsFirst() {
+  const loved = id => fav.includes(id);
+  here = [...here.filter(loved), ...here.filter(id => !loved(id))];
+}
 function loadPals() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(PAL)) || {}; } catch {}
@@ -27,6 +32,7 @@ function loadPals() {
   fav = ids(s.fav);
   order = ids([...ids(s.order || s.here), ...PALS.map(p => p.id)]);
   if (!s.added) here = order.filter(id => here.includes(id));
+  heartsFirst();
   gifts = lists(s.gifts);
   mine = lists(s.mine);
 }
@@ -39,17 +45,15 @@ const given = (id, day) => (gifts[id] || []).find(([d]) => d === day)?.[1];
 const picked = p => mine[p.id] || p.loves;
 const free = () => order.filter(id => !hide.includes(id));
 const shown = () => here.filter(id => !hide.includes(id));
-function give(id, name) {
-  const day = today();
-  gifts[id] = [...(name ? [[day, name]] : []), ...(gifts[id] || []).filter(([d]) => d !== day)].slice(0, 2);
-  state.done[`gift-${id}`] = +!!name;
+function give(id, name, day = today()) {
+  gifts[id] = [...(name ? [[day, name]] : []), ...(gifts[id] || []).filter(([d]) => d !== day && d > today() - AGO.length)];
+  if (day === today()) state.done[`gift-${id}`] = +!!name;
 }
 
 function card(p) {
-  const all = [...new Set([...picked(p), given(p.id, today() - 1), given(p.id, today())])].filter(Boolean);
   return `<div class="pal" data-pal="${p.id}">
     <div class="top"><h4><button type="button" class="grip" aria-label="${p.name}, 화살표로 순서 변경, Delete로 숨기기">${face(p.id)}${p.name}</button></h4><button type="button" class="fav" aria-label="${p.name} 즐겨찾기">${HEART}</button>${item([`chat-${p.id}`, '대화'])}${item([`gift-${p.id}`, '선물'])}</div>
-    <div class="gifts"><button type="button" class="more" aria-label="${p.name} 선물 담기">선물 담기</button>${all.map(n => `<button type="button" class="gift" data-gift="${esc(n)}"><span class="was">어제</span>${esc(n)}</button>`).join('')}</div></div>`;
+    <div class="gifts"><button type="button" class="more" aria-label="${p.name} 선물 담기">선물 담기</button>${picked(p).map(n => `<button type="button" class="gift" data-gift="${esc(n)}"><span class="was"></span>${esc(n)}</button>`).join('')}</div></div>`;
 }
 const chip = (p, key) => `<button type="button" class="out" data-${key}="${p.id}">${face(p.id)}${p.name}</button>`;
 
@@ -66,13 +70,16 @@ function renderPals() {
 }
 function paintPals() {
   for (const b of document.querySelectorAll('[data-add]')) b.setAttribute('aria-pressed', here.includes(b.dataset.add));
+  for (const b of document.querySelectorAll('[data-ago]')) b.setAttribute('aria-pressed', +b.dataset.ago === ago);
   for (const c of document.querySelectorAll('.pal')) {
     const id = c.dataset.pal, on = fav.includes(id);
     c.classList.toggle('loved', on);
     c.querySelector('.fav').setAttribute('aria-pressed', on);
     for (const b of c.querySelectorAll('.gift')) {
       b.setAttribute('aria-pressed', given(id, today()) === b.dataset.gift);
-      b.classList.toggle('yesterday', given(id, today() - 1) === b.dataset.gift);
+      const past = AGO.filter((_, k) => k && given(id, today() - k) === b.dataset.gift).join('·');
+      b.classList.toggle('past', !!past);
+      b.querySelector('.was').textContent = past;
     }
   }
 }
@@ -92,6 +99,7 @@ function pressPals(e) {
   if (!b) return false;
   if (b.dataset.add) {
     here = flip(here, b.dataset.add);
+    heartsFirst();
     renderPals();
     look(`[data-add=${b.dataset.add}]`);
   } else if (b.dataset.back) {
@@ -100,10 +108,17 @@ function pressPals(e) {
     look(`[data-add=${b.dataset.back}]`, e.detail);
   } else if (b.matches('.fav')) {
     fav = flip(fav, id);
+    if (fav.includes(id)) here = [id, ...here.filter(x => x !== id)];
+    heartsFirst();
+    renderPals();
+    look(`[data-pal=${id}] .fav`, e.detail);
+  } else if (b.dataset.ago) {
+    ago = +b.dataset.ago;
     paint();
   } else if (b.matches('.gift')) {
     tick();
-    give(id, given(id, today()) === b.dataset.gift ? '' : b.dataset.gift);
+    const day = today() - ago;
+    give(id, given(id, day) === b.dataset.gift ? '' : b.dataset.gift, day);
     paint();
   } else if (b.matches('.more')) {
     openPicker(id);
@@ -113,9 +128,10 @@ function pressPals(e) {
 }
 
 function move(id, to, card) {
-  const [a, b] = card ? [here, order] : [order, here], after = list => list.indexOf(id) > list.indexOf(to);
+  const [a, b] = card ? [here, order] : [order, here], after = list => list.indexOf(id) > list.indexOf(to), mixed = fav.includes(id) !== fav.includes(to);
+  if (card && mixed) return;
   shift(a, id, to);
-  if (b.includes(id) && b.includes(to) && after(a) !== after(b)) shift(b, id, to);
+  if (!mixed && b.includes(id) && b.includes(to) && after(a) !== after(b)) shift(b, id, to);
 }
 const palDrag = {
   find(e) {
@@ -218,8 +234,8 @@ function startPals() {
   document.querySelector('[data-list=near]').innerHTML = `<section>
     <header><h3>이웃 추가</h3><p class="tip">누르면 추가·빼기<span class="drag">, 끌어서 순서 변경</span></p></header>
     <div class="chips" id="tray"></div>
-    <p class="keep">오전 7시에는 체크와 오늘 준 선물만 초기화되고, 추가한 이웃과 담은 선물은 그대로 남습니다.</p>
-    <header><h3>친밀도</h3><p class="tip">준 선물 누르기, 얼굴 끌어서 순서 변경</p></header>
+    <p class="keep">이웃과 선물 목록은 초기화되지 않습니다.</p>
+    <header><h3>친밀도</h3><p class="tip">준 선물 누르기, 얼굴 끌어서 순서 변경</p><div class="seg" role="group" aria-labelledby="ago-name"><span class="tip" id="ago-name">선물 준 날</span>${AGO.map((t, k) => `<button type="button" data-ago="${k}">${t}</button>`).join('')}</div></header>
     <ul>${row(['dinner', '식사 모임', '하루에 한 명만, 테마에 맞는 요리 2개'])}</ul>
     <div class="grid" id="pals"></div>
     <div id="hide"><header><h3>숨긴 이웃</h3><p class="tip">여기로 끌어서 숨기기, 누르면 다시 보이기</p></header><div class="chips" id="hidden"></div></div></section>`;

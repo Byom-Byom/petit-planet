@@ -125,12 +125,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fav[aria-pressed=true] svg { fill: var(--ink); stroke: var(--ink); }
 .top .item { width: auto; min-height: 40px; margin: 0; padding: 2px 5px; gap: 5px; line-height: 24px; white-space: nowrap; }
 .top .item:last-child { margin-right: -5px; }
-.gifts { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; height: 100px; margin: 5px -3px -3px; padding: 3px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.gift { min-height: 32px; padding: 4px 11px; border: 1px solid var(--edge); border-radius: 10px; background: none; font-size: 15px; line-height: 1.3; text-align: left; }
+.gifts { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; height: 105px; margin: 0 -3px -3px; padding: 8px 3px 3px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.gift { position: relative; min-height: 32px; padding: 4px 11px; border: 1px solid var(--edge); border-radius: 10px; background: none; font-size: 15px; line-height: 1.3; text-align: left; }
 .gifts button:focus-visible { outline-offset: 0; }
-.gift .was { display: none; margin-right: 6px; font-weight: 700; }
-.gift.yesterday { border-style: dashed; color: var(--soft); background: var(--shut); }
-.gift.yesterday .was { display: inline; }
+.gift .was { display: none; position: absolute; top: -9px; left: 7px; padding: 0 4px; border-radius: 4px; background: var(--on); color: var(--on-ink); font-size: 11px; font-weight: 700; line-height: 14px; white-space: nowrap; }
+.gift.past { border-style: dashed; color: var(--soft); background: var(--shut); }
+.gift.past .was { display: block; }
 .gift[aria-pressed=true] { border-color: var(--star); border-style: solid; background: var(--star); color: var(--tick); }
 .loved .gift[aria-pressed=true] { border-color: var(--on); }
 .more { min-height: 32px; padding: 4px 6px 4px 0; border: 0; background: none; font-size: 15px; line-height: 1.3; text-decoration: underline; text-underline-offset: 4px; }
@@ -171,6 +171,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .drop { flex: none; min-height: 36px; padding: 0 8px; border: 0; background: none; color: var(--soft); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .seg { flex: none; display: flex; gap: 4px; }
 .seg button { height: 36px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: none; font-size: 15px; }
+[data-list=near] .seg { align-items: center; margin-left: auto; }
+[data-list=near] .seg .tip { top: 0; margin-right: 6px; }
 .seg [aria-pressed=true] { border-color: var(--on); background: var(--on); color: var(--on-ink); }
 
 .credit { margin-top: auto; color: var(--soft); font-size: 13px; text-align: right; }
@@ -180,12 +182,16 @@ dialog::backdrop { background: rgb(10 16 24 / .55); }
 dialog h2 { font-size: 24px; }
 dialog p { margin-top: 10px; }
 dialog form { margin-top: 18px; text-align: right; }
+dt { margin-top: 14px; font-weight: 700; }
+dd { margin: 2px 0 0; }
+#help-open svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (hover: hover) and (pointer: fine) { .side button:hover { background: color-mix(in srgb, var(--pop), var(--ink) 10%); } .tabs [aria-selected=false]:hover { background: color-mix(in srgb, var(--pop), var(--ink) 10%); } .item:hover, .all:hover, .pill:not(:disabled):hover, .out[aria-pressed=false]:hover, #hidden .out:hover, .gift[aria-pressed=false]:hover, .fav:hover, #pick-list button:hover, #pick-kinds [aria-pressed=false]:hover, #pick-sorts [aria-pressed=false]:hover, .seg [aria-pressed=false]:hover, .drop:hover, .hold:hover { background: var(--hover); } }
 @media not ((hover: hover) and (pointer: fine)) { .drag { display: none; } }
 @media (min-width: 1200px) { html { scrollbar-gutter: stable; } [data-theme=light] body { background: linear-gradient(to right, var(--paper) 60%, var(--card) 60%); } }
 @media (max-width: 1439px) { .bar { gap: 6px; } .tabs { gap: 4px; } .tabs button { padding: 0 6px; font-size: 15px; } .tabs .num { margin-left: 4px; font-size: 13px; } .acts { gap: 4px; padding-left: 6px; } .acts .pill { padding: 0 8px; } }
 @media (max-width: 1279px) { .lists > div { column-gap: 30px; } }
+@media (min-width: 1200px) and (max-width: 1279px) { .now { padding: 0 20px; } }
 @media (max-width: 1199px) {
   .scene { position: absolute; inset: 0 0 auto; height: 380px; mask-image: none; }
   .scene::after { content: ""; position: absolute; inset: auto 0 0; height: 110px; background: linear-gradient(transparent, var(--paper)); }
@@ -204,11 +210,11 @@ dialog form { margin-top: 18px; text-align: right; }
   .acts .pill, .seg button, .drop, .hold { height: 44px; }
   .grip, .fav, .top .item, .gift, .more, #pick-kinds button, #pick-sorts button, .found { min-height: 44px; }
   .fav { width: 44px; }
-  .gifts { gap: 8px; height: 132px; }
+  .gifts { gap: 8px; height: 137px; }
   #picker .pill, #editor .pill { height: 44px; }
   .all::after, .swap::after { content: ""; position: absolute; inset: -8px 0; }
 }
-@media (max-width: 699px) { .tabs button { height: 46px; } .tabs .num { display: block; margin: 3px 0 0; font-size: 14px; } .lists > div { columns: 1; } .grid, [data-list=perk] ul { grid-template-columns: 1fr; } }
+@media (max-width: 699px) { .side { position: relative; } #help-open { position: absolute; inset: calc(100% + 4px) 0 auto auto; } .tabs button { height: 46px; } .tabs .num { display: block; margin: 3px 0 0; font-size: 14px; } .lists > div { columns: 1; } .grid, [data-list=perk] ul { grid-template-columns: 1fr; } }
 @media (max-width: 599px) {
   body { font-size: 16px; }
   .scene { height: 320px; }
@@ -231,6 +237,7 @@ dialog form { margin-top: 18px; text-align: right; }
   #tray { min-height: 148px; }
   #picker, #editor { padding: 20px 18px; }
   .lists header { flex-wrap: wrap; }
+  [data-list=near] .seg { margin-left: 0; }
   .aside { order: 1; flex-basis: 100%; margin: 4px 0 2px; }
   .story ol { grid-template-columns: 1fr 1fr; }
 }

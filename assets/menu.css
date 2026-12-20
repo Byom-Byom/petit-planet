@@ -20,7 +20,7 @@
 .links a { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; color: inherit; font-weight: 700; text-decoration: none; }
 .links span { color: var(--soft); font-size: 14px; font-weight: 400; }
 @media (hover: hover) and (pointer: fine) { .links a:hover, .pages a:not([aria-current]):hover, .side button:hover { background: var(--hover); } }
-@media (max-width: 1319px) { .side #official { width: 46px; padding: 0; } #official span { display: none; } }
+@media (max-width: 1349px) { .side #official { width: 46px; padding: 0; } #official span { display: none; } }
 @media (max-width: 699px) { .brand { gap: 12px; } .pages a { padding: 0 11px 0 8px; } }
 @media (max-width: 599px) {
   .brand { gap: 8px; padding: 13px 12px; }

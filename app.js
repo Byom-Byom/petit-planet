@@ -75,6 +75,7 @@ function show(to) {
   document.querySelector('.earn').hidden = to !== 'must';
   $('edit-open').disabled = !(to in PLACES);
   $('list').setAttribute('aria-labelledby', `tab-${to}`);
+  ago = 0;
   settlePals();
   paint();
 }
@@ -120,6 +121,7 @@ $('clear').addEventListener('click', () => {
   paint();
 });
 $('rights').addEventListener('click', () => $('notice').showModal());
+$('help-open')?.addEventListener('click', () => $('help').showModal());
 for (const t of tabs) t.addEventListener('click', () => show(t.dataset.to));
 document.querySelector('[role=tablist]').addEventListener('keydown', e => {
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
