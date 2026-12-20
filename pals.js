@@ -26,18 +26,19 @@ function loadPals() {
   hide = ids(s.hide);
   fav = ids(s.fav);
   order = ids([...ids(s.order || s.here), ...PALS.map(p => p.id)]);
+  if (!s.added) here = order.filter(id => here.includes(id));
   gifts = lists(s.gifts);
   mine = lists(s.mine);
 }
 function savePals() {
-  try { localStorage.setItem(PAL, JSON.stringify({ order, here, hide, fav, gifts, mine })); } catch {}
+  try { localStorage.setItem(PAL, JSON.stringify({ added: true, order, here, hide, fav, gifts, mine })); } catch {}
 }
 loadPals();
 
 const given = (id, day) => (gifts[id] || []).find(([d]) => d === day)?.[1];
 const picked = p => mine[p.id] || p.loves;
 const free = () => order.filter(id => !hide.includes(id));
-const shown = () => free().filter(id => here.includes(id));
+const shown = () => here.filter(id => !hide.includes(id));
 function give(id, name) {
   const day = today();
   gifts[id] = [...(name ? [[day, name]] : []), ...(gifts[id] || []).filter(([d]) => d !== day)].slice(0, 2);
@@ -111,19 +112,24 @@ function pressPals(e) {
   return true;
 }
 
+function move(id, to, card) {
+  const [a, b] = card ? [here, order] : [order, here], after = list => list.indexOf(id) > list.indexOf(to);
+  shift(a, id, to);
+  if (b.includes(id) && b.includes(to) && after(a) !== after(b)) shift(b, id, to);
+}
 const palDrag = {
   find(e) {
     const b = e.target.closest(e.pointerType === 'mouse' ? '.grip, [data-add]' : '.grip');
-    return b && { id: b.dataset.add || b.closest('.pal').dataset.pal, card: !b.dataset.add, was: [...order] };
+    return b && { id: b.dataset.add || b.closest('.pal').dataset.pal, card: !b.dataset.add, was: [[...order], [...here]] };
   },
   label: ({ id }) => `${face(id)}${palOf(id).name}`,
   over(at, { id, card }) {
     const spot = at?.closest(card ? '.pal' : '[data-add]'), over = spot?.dataset.pal || spot?.dataset.add;
     $('hide').classList.toggle('over', !!at?.closest('#hide'));
-    if (over && over !== id) shift(order, id, over);
+    if (over && over !== id) move(id, over, card);
     for (const c of document.querySelectorAll('.pal, [data-add]')) {
       const own = c.dataset.pal || c.dataset.add;
-      c.style.order = order.indexOf(own);
+      c.style.order = (c.dataset.pal ? here : order).indexOf(own);
       c.classList.toggle('lifted', own === id);
     }
   },
@@ -131,7 +137,7 @@ const palDrag = {
     const gone = type === 'pointerup' && $('hide').matches('.over');
     $('hide').classList.remove('over');
     if (gone) {
-      order = was;
+      [order, here] = was;
       return hidePal(id);
     }
     save();
@@ -150,17 +156,18 @@ function gripKey(e) {
   }
   const to = list[list.indexOf(id) + step];
   if (!to) return;
-  shift(order, id, to);
+  move(id, to, !chip);
   save();
   renderPals();
   look(chip ? `[data-add=${id}]` : `[data-pal=${id}] .grip`);
 }
 
-const LOVE = '가장 좋아하는 것', OWN = '담은 선물';
-let who, kind;
+const LOVE = '가장 좋아하는 것', OWN = '담은 선물', ANY = '전체', SORTS = [ANY, '의상', '가구', '꽃'];
+let who, kind, sort;
 function openPicker(id) {
   who = palOf(id);
   kind = who.likes[0];
+  sort = ANY;
   $('pick-title').innerHTML = `${face(id)}${who.name} 선물 담기`;
   $('pick-avoid').textContent = `싫어하는 것: ${who.hates.join(', ')}`;
   $('pick-kinds').innerHTML = [OWN, LOVE, ...who.likes].map(t => `<button type="button" data-to="${t}">${t}</button>`).join('');
@@ -186,8 +193,13 @@ function listGifts() {
     const i = all.find(x => x.name === n);
     return i ? pair(i) : [n, bad(n) ? HATE : ''];
   };
+  const some = all.filter(i => !word && i.tags.includes(kind) && !bad(i.name, i.tags)), sorts = new Set(some.map(i => i.kind));
+  for (const b of $('pick-sorts').children) {
+    b.hidden = sorts.size < 2 || b.dataset.sort !== ANY && !sorts.has(b.dataset.sort);
+    b.setAttribute('aria-pressed', b.dataset.sort === sort);
+  }
   const hit = word ? [...new Map([...[...who.loves, ...picked(who)].map(about), ...all.map(pair)])].filter(([n]) => bare(n).includes(bare(word)))
-    : kind === OWN ? picked(who).map(about) : kind === LOVE ? who.loves.map(about) : all.filter(i => i.tags.includes(kind) && !bad(i.name, i.tags)).map(pair);
+    : kind === OWN ? picked(who).map(about) : kind === LOVE ? who.loves.map(about) : some.filter(i => sort === ANY || i.kind === sort).map(pair);
   if (word && !hit.some(([n]) => n === word)) hit.push([word, bad(word) ? HATE : '직접 입력']);
   $('pick-list').innerHTML = hit.map(([n, k]) => `<li><button type="button" data-name="${esc(n)}">${STAR}<span>${esc(n)}</span><small>${k}</small></button></li>`).join('');
   $('pick-list').scrollTop = 0;
@@ -215,7 +227,18 @@ function startPals() {
   $('pick-kinds').addEventListener('click', e => {
     if (!e.target.dataset.to) return;
     kind = e.target.dataset.to;
+    sort = ANY;
     $('pick-word').value = '';
+    listGifts();
+  });
+  const note = $('pick-note'), found = document.createElement('div');
+  found.className = 'found';
+  found.innerHTML = `<div id="pick-sorts" role="group" aria-label="물건 분류">${SORTS.map(t => `<button type="button" data-sort="${t}">${t}</button>`).join('')}</div>`;
+  note.before(found);
+  found.prepend(note);
+  $('pick-sorts').addEventListener('click', e => {
+    if (!e.target.dataset.sort) return;
+    sort = e.target.dataset.sort;
     listGifts();
   });
   $('pick-list').addEventListener('click', e => {
