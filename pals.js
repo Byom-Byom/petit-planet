@@ -17,7 +17,7 @@ const palOf = id => PALS.find(p => p.id === id);
 const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
 const face = id => `<img class="face" src="img/pals/${id}.webp" alt="" decoding="sync" draggable="false">`;
 const AGO = ['오늘', '어제', '그제'];
-let order, here, hide, fav, gifts, mine, ago = 0;
+let order, here, hide, fav, gifts, mine, ever, ago = 0;
 function heartsFirst() {
   const loved = id => fav.includes(id);
   here = [...here.filter(loved), ...here.filter(id => !loved(id))];
@@ -35,9 +35,10 @@ function loadPals() {
   heartsFirst();
   gifts = lists(s.gifts);
   mine = lists(s.mine);
+  ever = lists(s.ever);
 }
 function savePals() {
-  try { localStorage.setItem(PAL, JSON.stringify({ added: true, order, here, hide, fav, gifts, mine })); } catch {}
+  try { localStorage.setItem(PAL, JSON.stringify({ added: true, order, here, hide, fav, gifts, mine, ever })); } catch {}
 }
 loadPals();
 
@@ -45,8 +46,14 @@ const given = (id, day) => (gifts[id] || []).find(([d]) => d === day)?.[1];
 const picked = p => mine[p.id] || p.loves;
 const free = () => order.filter(id => !hide.includes(id));
 const shown = () => here.filter(id => !hide.includes(id));
+function ageGifts(id) {
+  const all = gifts[id] || [], fresh = ([d]) => d > today() - AGO.length;
+  ever[id] = [...new Set([...(ever[id] || []), ...all.filter(g => !fresh(g)).map(([, n]) => n)])];
+  gifts[id] = all.filter(fresh);
+}
 function give(id, name, day = today()) {
-  gifts[id] = [...(name ? [[day, name]] : []), ...(gifts[id] || []).filter(([d]) => d !== day && d > today() - AGO.length)];
+  ageGifts(id);
+  gifts[id] = [...(name ? [[day, name]] : []), ...gifts[id].filter(([d]) => d !== day)];
   if (day === today()) state.done[`gift-${id}`] = +!!name;
 }
 
@@ -71,17 +78,22 @@ function renderPals() {
 function paintPals() {
   for (const b of document.querySelectorAll('[data-add]')) b.setAttribute('aria-pressed', here.includes(b.dataset.add));
   for (const b of document.querySelectorAll('[data-ago]')) b.setAttribute('aria-pressed', +b.dataset.ago === ago);
-  for (const c of document.querySelectorAll('.pal')) {
-    const id = c.dataset.pal, on = fav.includes(id);
+  const cards = document.querySelectorAll('.pal');
+  let met = 0;
+  for (const c of cards) {
+    const id = c.dataset.pal, on = fav.includes(id), done = !!(state.done[`chat-${id}`] && state.done[`gift-${id}`]);
+    met += done;
+    c.classList.toggle('met', done);
     c.classList.toggle('loved', on);
     c.querySelector('.fav').setAttribute('aria-pressed', on);
     for (const b of c.querySelectorAll('.gift')) {
       b.setAttribute('aria-pressed', given(id, today()) === b.dataset.gift);
-      const past = AGO.filter((_, k) => k && given(id, today() - k) === b.dataset.gift).join('·');
-      b.classList.toggle('past', !!past);
-      b.querySelector('.was').textContent = past;
+      const days = AGO.filter((_, k) => given(id, today() - k) === b.dataset.gift);
+      b.classList.toggle('past', days.length > 0);
+      b.querySelector('.was').textContent = days.join('·');
     }
   }
+  digits($('met'), `${String(met).padStart(String(cards.length).length, '\u2007')} / ${cards.length}`);
 }
 function settlePals() {
   $('pals').style.minHeight = '';
@@ -178,15 +190,22 @@ function gripKey(e) {
   look(chip ? `[data-add=${id}]` : `[data-pal=${id}] .grip`);
 }
 
-const LOVE = '가장 좋아하는 것', OWN = '담은 선물', ANY = '전체', SORTS = [ANY, '의상', '가구', '꽃'];
+const LOVE = '가장 좋아하는 것', OWN = '담은 선물', LOG = '선물 기록', ANY = '전체', SORTS = [ANY, '의상', '가구', '꽃'];
 let who, kind, sort;
+const tagged = (name, tag) => typeof ITEMS !== 'undefined' && ITEMS.some(i => i.name === name && i.tags.includes(tag));
+const covers = (names, want) => names.some(n => n === want || tagged(n, want));
+const wants = p => [...p.loves, ...p.likes];
+const lately = (p, want) => covers((gifts[p.id] || []).map(([, n]) => n), want);
+const gave = (p, want) => lately(p, want) || covers(ever[p.id] || [], want);
+const logging = () => kind === LOG && !$('pick-word').value.trim();
 function openPicker(id) {
   who = palOf(id);
+  ageGifts(id);
   kind = who.likes[0];
   sort = ANY;
   $('pick-title').innerHTML = `${face(id)}${who.name} 선물 담기`;
   $('pick-avoid').textContent = `싫어하는 것: ${who.hates.join(', ')}`;
-  $('pick-kinds').innerHTML = [OWN, LOVE, ...who.likes].map(t => `<button type="button" data-to="${t}">${t}</button>`).join('');
+  $('pick-kinds').innerHTML = [OWN, LOG, LOVE, ...who.likes].map(t => `<button type="button" data-to="${t}">${t}</button>`).join('');
   $('pick-word').value = '';
   $('pick-hide').setAttribute('aria-label', `${who.name} 숨기기`);
   $('picker').showModal();
@@ -215,6 +234,7 @@ function listGifts() {
     b.setAttribute('aria-pressed', b.dataset.sort === sort);
   }
   const hit = word ? [...new Map([...[...who.loves, ...picked(who)].map(about), ...all.map(pair)])].filter(([n]) => bare(n).includes(bare(word)))
+    : kind === LOG ? wants(who).map(w => [w, lately(who, w) ? '최근에 줌' : who.likes.includes(w) ? '종류' : '물건'])
     : kind === OWN ? picked(who).map(about) : kind === LOVE ? who.loves.map(about) : some.filter(i => sort === ANY || i.kind === sort).map(pair);
   if (word && !hit.some(([n]) => n === word)) hit.push([word, bad(word) ? HATE : '직접 입력']);
   $('pick-list').innerHTML = hit.map(([n, k]) => `<li><button type="button" data-name="${esc(n)}">${STAR}<span>${esc(n)}</span><small>${k}</small></button></li>`).join('');
@@ -222,9 +242,12 @@ function listGifts() {
   countPicked();
 }
 function countPicked() {
-  $('pick-note').textContent = `${picked(who).length}개 담음`;
+  const log = logging(), all = wants(who), left = all.filter(w => !gave(who, w));
+  $('pick-rest').textContent = `아직 안 준 것: ${left.join(', ') || '없음'}`;
+  $('pick-note').textContent = log ? `${all.length}개 중 ${all.length - left.length}개 줌` : `${picked(who).length}개 담음`;
   for (const b of $('pick-list').querySelectorAll('button')) {
-    const on = picked(who).includes(b.dataset.name);
+    const on = log ? !left.includes(b.dataset.name) : picked(who).includes(b.dataset.name);
+    b.disabled = log && lately(who, b.dataset.name);
     b.setAttribute('aria-pressed', on);
     b.querySelector('.star').classList.toggle('on', on);
   }
@@ -235,7 +258,7 @@ function startPals() {
     <header><h3>이웃 추가</h3><p class="tip">누르면 추가·빼기<span class="drag">, 끌어서 순서 변경</span></p></header>
     <div class="chips" id="tray"></div>
     <p class="keep">이웃과 선물 목록은 초기화되지 않습니다.</p>
-    <header><h3>친밀도</h3><p class="tip">준 선물 누르기, 얼굴 끌어서 순서 변경</p><div class="seg" role="group" aria-labelledby="ago-name"><span class="tip" id="ago-name">선물 준 날</span>${AGO.map((t, k) => `<button type="button" data-ago="${k}">${t}</button>`).join('')}</div></header>
+    <header class="bond"><h3>친밀도</h3><p class="num" id="met"></p><p class="tip">준 선물 누르기, 얼굴 끌어서 순서 변경</p><div class="seg" role="group" aria-labelledby="ago-name"><span class="tip" id="ago-name">선물 준 날</span>${AGO.map((t, k) => `<button type="button" data-ago="${k}">${t}</button>`).join('')}</div></header>
     <ul>${row(['dinner', '식사 모임', '하루에 한 명만, 테마에 맞는 요리 2개'])}</ul>
     <div class="grid" id="pals"></div>
     <div id="hide"><header><h3>숨긴 이웃</h3><p class="tip">여기로 끌어서 숨기기, 누르면 다시 보이기</p></header><div class="chips" id="hidden"></div></div></section>`;
@@ -247,7 +270,9 @@ function startPals() {
     $('pick-word').value = '';
     listGifts();
   });
-  const note = $('pick-note'), found = document.createElement('div');
+  const note = $('pick-note'), found = document.createElement('div'), rest = document.createElement('p');
+  rest.id = 'pick-rest';
+  $('pick-avoid').after(rest);
   found.className = 'found';
   found.innerHTML = `<div id="pick-sorts" role="group" aria-label="물건 분류">${SORTS.map(t => `<button type="button" data-sort="${t}">${t}</button>`).join('')}</div>`;
   note.before(found);
@@ -260,7 +285,10 @@ function startPals() {
   $('pick-list').addEventListener('click', e => {
     const name = e.target.closest('button')?.dataset.name;
     if (!name) return;
-    mine[who.id] = flip(picked(who), name);
+    if (logging()) {
+      const old = ever[who.id] || [];
+      ever[who.id] = flip(typeof ITEMS === 'undefined' ? old : wants(who).filter(w => covers(old, w)), name);
+    } else mine[who.id] = flip(picked(who), name);
     save();
     countPicked();
   });
