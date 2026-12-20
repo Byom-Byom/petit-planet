@@ -190,7 +190,7 @@ function gripKey(e) {
   look(chip ? `[data-add=${id}]` : `[data-pal=${id}] .grip`);
 }
 
-const LOVE = '가장 좋아하는 것', OWN = '담은 선물', LOG = '선물 기록', ANY = '전체', SORTS = [ANY, '의상', '가구', '꽃'];
+const LOVE = '가장 좋아하는 것', OWN = '담은 선물', LOG = '스타 코브', ANY = '전체', SORTS = [ANY, '의상', '가구', '꽃'];
 let who, kind, sort;
 const tagged = (name, tag) => typeof ITEMS !== 'undefined' && ITEMS.some(i => i.name === name && i.tags.includes(tag));
 const covers = (names, want) => names.some(n => n === want || tagged(n, want));
@@ -234,7 +234,7 @@ function listGifts() {
     b.setAttribute('aria-pressed', b.dataset.sort === sort);
   }
   const hit = word ? [...new Map([...[...who.loves, ...picked(who)].map(about), ...all.map(pair)])].filter(([n]) => bare(n).includes(bare(word)))
-    : kind === LOG ? wants(who).map(w => [w, lately(who, w) ? '최근에 줌' : who.likes.includes(w) ? '종류' : '물건'])
+    : kind === LOG ? wants(who).map(w => [w, lately(who, w) ? '최근에 줌' : who.likes.includes(w) ? '선호하는 것' : '선호'])
     : kind === OWN ? picked(who).map(about) : kind === LOVE ? who.loves.map(about) : some.filter(i => sort === ANY || i.kind === sort).map(pair);
   if (word && !hit.some(([n]) => n === word)) hit.push([word, bad(word) ? HATE : '직접 입력']);
   $('pick-list').innerHTML = hit.map(([n, k]) => `<li><button type="button" data-name="${esc(n)}">${STAR}<span>${esc(n)}</span><small>${k}</small></button></li>`).join('');
@@ -243,8 +243,8 @@ function listGifts() {
 }
 function countPicked() {
   const log = logging(), all = wants(who), left = all.filter(w => !gave(who, w));
-  $('pick-rest').textContent = `아직 안 준 것: ${left.join(', ') || '없음'}`;
-  $('pick-note').textContent = log ? `${all.length}개 중 ${all.length - left.length}개 줌` : `${picked(who).length}개 담음`;
+  $('pick-rest').textContent = left.length ? `남은 빈칸: ${left.join(', ')}` : '이웃 자료를 모두 채웠습니다.';
+  $('pick-note').textContent = log ? `${all.length - left.length} / ${all.length} 채움` : `${picked(who).length}개 담음`;
   for (const b of $('pick-list').querySelectorAll('button')) {
     const on = log ? !left.includes(b.dataset.name) : picked(who).includes(b.dataset.name);
     b.disabled = log && lately(who, b.dataset.name);
