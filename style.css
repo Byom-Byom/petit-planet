@@ -119,6 +119,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 [data-theme=light] .pal { box-shadow: inset 0 0 0 1px var(--on); }
 .pal.loved { --soft: color-mix(in srgb, var(--ink), var(--pop) 12%); background: color-mix(in srgb, var(--pop), var(--star) 30%); box-shadow: inset 0 0 0 2px var(--star); }
 [data-theme=dark] .pal.loved { background: #5c3a35; }
+#pals { margin-top: 14px; }
 .lifted { opacity: .45; }
 .top { display: flex; align-items: center; }
 .top h4 { margin: 0; font-size: 18px; }

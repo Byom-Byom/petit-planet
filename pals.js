@@ -320,7 +320,6 @@ function startPals() {
     <div class="chips" id="tray"></div>
     <p class="keep">이웃과 선물 목록은 초기화되지 않습니다.</p>
     <header class="bond"><h3>친밀도</h3><p class="num" id="met"></p><p class="tip">준 선물 누르기, 얼굴<span class="press"> 길게 눌러</span> 끌어서 순서 변경</p><div class="seg" role="group" aria-labelledby="ago-name"><span class="tip" id="ago-name">선물 준 날</span>${AGO.map((t, k) => `<button type="button" data-ago="${k}">${t}</button>`).join('')}</div></header>
-    <ul>${row(['dinner', '식사 모임', '하루에 한 명만, 테마에 맞는 요리 2개'])}</ul>
     <div class="grid" id="pals"></div>
     <div id="hide"><header><h3>숨긴 이웃</h3><p class="tip">여기로 끌어서 숨기기</p></header><div class="grid" id="hidden"></div></div></section>`;
   $('pick-word').addEventListener('input', () => listGifts());
