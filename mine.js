@@ -1,5 +1,5 @@
 const MINE = 'petit-list';
-const PLACES = { must: '하루 필수', free: '선택' };
+const PLACES = { must: '필수', free: '선택' };
 const BASE = Object.keys(PLACES).flatMap(to => LIST[to].flatMap(([, rows]) => rows.map(r => [r, to])));
 const HOLD = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h10"/></svg>';
 let own, place, rank;
@@ -108,20 +108,7 @@ const sorting = {
     return id && { id };
   },
   label: ({ id }) => rowOf(id)?.querySelector('.name').innerHTML || '',
-  over(at, { id, nowY }) {
-    const own = rowOf(id);
-    if (!own) return;
-    const area = own.parentElement.getBoundingClientRect(), y = Math.min(Math.max(nowY, area.top + 1), area.bottom - 1);
-    const li = [...own.parentElement.children].find(x => x.getBoundingClientRect().bottom > y && x.getBoundingClientRect().top <= y);
-    if (li && li !== own) {
-      const to = li.dataset.row, { top, bottom } = li.getBoundingClientRect();
-      if (rank.indexOf(id) < rank.indexOf(to) ? y > bottom - own.offsetHeight : y < top + own.offsetHeight) shift(rank, id, to);
-    }
-    for (const x of own.parentElement.children) {
-      x.style.order = rank.indexOf(x.dataset.row);
-      x.classList.toggle('lifted', x === own);
-    }
-  },
+  over(at, { id, nowY }) { slide(rowOf(id), nowY, rank); },
   drop() {
     saveMine();
     drawEditor();

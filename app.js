@@ -5,6 +5,8 @@ const WHEN = 'petit-when';
 const SWAP = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5h11M10 2.5l3 3-3 3M14 10.5H3M6 7.5l-3 3 3 3"/></svg>';
 const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path class="body" d="M12 3.4l2.7 5.7 6.2.8-4.5 4.3 1.1 6.2L12 17.4l-5.5 3 1.1-6.2L3.1 9.9l6.2-.8z"/><path class="tick" d="M8.7 12.6l2.4 2.3 4.2-4.6"/></svg>';
 
+const SEAL = '<svg class="seal" hidden viewBox="0 0 16 16" role="img" aria-label="완료"><path d="M4.300 8.300l2.600 2.500 4.800-5.300"/></svg>';
+
 const $ = id => document.getElementById(id);
 const today = () => Math.floor((Date.now() - RESET) / DAY);
 const tabs = [...document.querySelectorAll('[role=tab]')];
@@ -25,11 +27,15 @@ function save() {
 }
 
 const digits = (e, text) => e.replaceChildren(...[...text].map(c => {
-  if (!/[\d\u2007]/.test(c)) return c;
+  if (!/\d/.test(c)) return c;
   const slot = document.createElement('i');
   slot.textContent = c;
   return slot;
 }));
+const count = (e, box, done, all) => {
+  digits(e, `${done} / ${all}`);
+  box.style.setProperty('--short', String(all).length - String(done).length);
+};
 const names = s => s.includes('|') ? `<span data-names="${s}"></span>` : s;
 const item = ([id, name, note, n = 1]) => `<button type="button" class="item" role="checkbox" data-id="${id}" data-n="${n}"><span class="stars">${STAR.repeat(n)}</span><span class="name">${names(name)}</span>${note ? `<span class="note">${note}</span>` : ''}</button>`;
 const row = it => `<li>${item(it)}</li>`;
@@ -51,10 +57,17 @@ function paint() {
     b.querySelectorAll('.star').forEach((s, i) => s.classList.toggle('on', i < v));
   }
   for (const t of tabs) {
-    if (t.dataset.to === 'near') continue;
-    const all = document.querySelectorAll(`[data-list=${t.dataset.to}] .item`);
-    const done = [...all].filter(b => b.getAttribute('aria-checked') === 'true').length;
-    digits(t.querySelector('.num'), `${String(done).padStart(String(all.length).length, '\u2007')} / ${all.length}`);
+    const to = t.dataset.to, all = document.querySelectorAll(`[data-list=${to}] .item`);
+    const done = [...all].filter(b => b.getAttribute('aria-checked') === 'true').length, every = all.length > 0 && done === all.length;
+    const shut = every || !!state.done[`tab-${to}`];
+    t.classList.toggle('shut', shut);
+    t.querySelector('.seal').toggleAttribute('hidden', !shut);
+    if (to === document.body.dataset.tab && $('finish')) {
+      $('finish').setAttribute('aria-pressed', shut);
+      $('finish').disabled = every;
+    }
+    if (to === 'near') continue;
+    count(t.querySelector('.num'), t, done, all.length);
   }
   for (const g of document.querySelectorAll('.group')) {
     const all = g.querySelector('.all');
@@ -120,9 +133,19 @@ $('clear').addEventListener('click', () => {
   save();
   paint();
 });
+$('finish')?.addEventListener('click', () => {
+  tick();
+  const key = `tab-${document.body.dataset.tab}`;
+  state.done[key] = +!state.done[key];
+  save();
+  paint();
+});
 $('rights').addEventListener('click', () => $('notice').showModal());
 $('help-open')?.addEventListener('click', () => $('help').showModal());
-for (const t of tabs) t.addEventListener('click', () => show(t.dataset.to));
+for (const t of tabs) {
+  t.insertAdjacentHTML('beforeend', SEAL);
+  t.addEventListener('click', () => show(t.dataset.to));
+}
 document.querySelector('[role=tablist]').addEventListener('keydown', e => {
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (!d) return;
