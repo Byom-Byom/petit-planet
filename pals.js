@@ -11,6 +11,60 @@ const PALS = [
   { id: 'rebella', name: '리벨라', loves: ['유금석', '폭탄 버섯고기'], likes: ['초록색', '청색', '석제', '고기 요리', '냉장고'], hates: ['채소 요리', '클래식', '플라스틱'], perk: ['geode', '리벨라 돌 깨기', '친밀도 4부터, 미지의 돌', 3] },
 ];
 
+const RENAMED = {
+  '가정식 모둠 뚝배기': '가정식 모둠 전골',
+  '건강 금옥 샐러드': '건강 황금 샐러드',
+  '꽃과일 단지 우유': '베리 듬뿍 우유',
+  '꿈결 딸기 케이크': '환상 딸기 우유 케이크',
+  '꿈결 모둠 뚝배기': '환상의 모둠 전골',
+  '꿈결 바다조개 해물 스튜': '환상 해산물 구이',
+  '꿈결 별베리 파이': '환상 스타베리 파이',
+  '꿈결 토마토 탕면': '환상 토마토 국수',
+  '꿈결 해안 새우 생선 잔치': '환상 해산물 플레이트',
+  '나무열매 1호 파티': '과일 파티 1호',
+  '달콤 쌀과자 감주': '달콤 과일 감주',
+  '돌돌 새우 물고기튀김': '돌돌 생선&새우 튀김',
+  '돌연변이 작물 조각상': '특이한 작물 조각상',
+  '마늘 꿈결랍스터': '환상 갈릭 랍스터',
+  '만향과 오트밀크': '과일향 귀리 우유',
+  '매콤 과일 꼬치': '과일 듬뿍 꼬치구이',
+  '멋쟁이 생선 새우탕': '멋쟁이 생선새우탕',
+  '바다를 건넌 매콤 랍스터': '매콤 랍스터 수프',
+  '베리베리 꽃우유': '베리베리 꽃 우유',
+  '불꽃 로로': '파인캐럿 주스',
+  '붉은 술 복숭아만주': '발그레 복숭아만주',
+  '블루베리 밀크 팬케이크': '블루베리 우유 팬케이크',
+  '새봄맞이 만두 머리띠': '반가운 새봄 만두 헤어밴드',
+  '생선·새우·조개구이': '생선 새우 조개 구이',
+  '신비한 베이킹': '신비한 빵',
+  '알록달록 채소 착즙 주스': '알록달록 야채 주스',
+  '오리지널 통밀 케이크': '고소한 통밀 케이크',
+  '유리빛 과일 파이': '크리스털 후르츠 파이',
+  '제철 채소 바비큐 파티': '제철 야채 바비큐 파티',
+  '조개 볶음': '게와 조개 볶음',
+  '진귀한 모둠 바비큐': '유니크 모둠 바비큐',
+  '채소 생선구이': '야채 생선구이',
+  '천연 샐러드': '신선 샐러드',
+  '축하의 순간 케이크': '축하 케이크',
+  '토마토 생선탕': '토마토 생선 조림',
+  '토마토 죽순 홍송탕': '토마토 죽순 보르시치',
+  '토마토 해시브라운 구이': '토마토 해시브라운',
+  '파인애플 리조토': '파인애플 리소토',
+  '파인애플 생선 꼬치 조림': '파인애플 생선 꼬치',
+  '해물 도리아': '해산물 도리아',
+  '해안풍 꼬치구이': '바닷바람 꼬치구이',
+  '헤샤 열매 한 잔': '헤샤 열매 주스',
+  '환상 불꽃 퐁당 케이크': '환상 하트 라바 케이크',
+  '환상 오름물고기 만찬': '환상 알록달록 생선 만찬',
+  '환상 충격 감자 파이': '환상 코티지 파이',
+  '환상의 과일 새우 플래터': '환상 과일 새우 플래터',
+  '환상의 만찬 대왕 꼬치구이': '꿈의 만찬: 대왕 꼬치구이',
+  '환상의 만찬 디저트 타워': '꿈의 만찬: 디저트 타워',
+  '환상의 매콤 불맛 볶음밥': '환상 매콤 볶음밥',
+  '환상의 멜팅 파인애플 타르트': '환상 촉촉 파인애플 타르트',
+  '환상의 모둠 바비큐': '환상 모둠 바비큐',
+  '환상적인 만찬 한솥 스튜': '꿈의 만찬: 대왕 스튜',
+};
 const PAL = 'petit-pals';
 const HEART = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17S2.5 12.4 2.5 7.300A3.9 3.9 0 0 1 10 5.700a3.9 3.9 0 0 1 7.5 1.600C17.5 12.4 10 17 10 17z"/></svg>';
 const palOf = id => PALS.find(p => p.id === id);
@@ -24,9 +78,10 @@ function heartsFirst() {
 }
 function loadPals() {
   let s = {};
-  try { s = JSON.parse(localStorage.getItem(PAL)) || {}; } catch {}
+  try { s = JSON.parse(localStorage.getItem(PAL), (k, v) => Object.hasOwn(RENAMED, v) ? RENAMED[v] : v) || {}; } catch {}
   const ids = list => Array.isArray(list) ? [...new Set(list)].filter(palOf) : [];
   const lists = o => Object.fromEntries(Object.entries(o || {}).filter(([id, list]) => palOf(id) && Array.isArray(list)));
+  const once = o => Object.fromEntries(Object.entries(lists(o)).map(([id, list]) => [id, [...new Set(list)]]));
   here = ids(s.here);
   hide = ids(s.hide);
   fav = ids(s.fav);
@@ -35,10 +90,11 @@ function loadPals() {
   here = [...new Set([...here, ...hide])];
   heartsFirst();
   gifts = lists(s.gifts);
-  mine = lists(s.mine);
-  ever = lists(s.ever);
+  mine = once(s.mine);
+  ever = once(s.ever);
+  often = once(s.often);
   tally = lists(s.tally);
-  often = lists(s.often);
+  for (const id in tally) tally[id] = [...tally[id].reduce((sum, [name, n]) => sum.set(name, (sum.get(name) || 0) + n), new Map())];
 }
 function savePals() {
   try { localStorage.setItem(PAL, JSON.stringify({ added: true, order, here, hide, fav, gifts, mine, ever, tally, often })); } catch {}
@@ -235,7 +291,7 @@ function listGifts(still) {
   const word = $('pick-word').value.trim(), bare = s => s.replace(/\s/g, ''), top = $('pick-list').scrollTop;
   for (const b of [...$('pick-main').children, ...$('pick-kinds').children]) b.setAttribute('aria-pressed', !word && b.dataset.to === kind);
   const all = typeof ITEMS === 'undefined' ? [] : ITEMS, has = (i, t) => i.name === t || !!i.tags?.includes(t);
-  const about = n => all.find(i => i.name === n) || { name: n, kind: '' };
+  const about = n => who.likes.includes(n) ? { name: n, kind: '종류 전체' } : all.find(i => i.name === n) || { name: n, kind: '' };
   const bad = i => who.loves.includes(i.name) ? [] : who.hates.filter(h => has(i, h));
   const good = i => who.loves.includes(i.name) ? [LOVE] : bad(i).length ? [] : who.likes.filter(t => has(i, t));
   const some = all.filter(i => !word && i.tags.includes(kind) && !bad(i).length), sorts = new Set(some.map(i => i.kind));
@@ -244,7 +300,7 @@ function listGifts(still) {
     b.setAttribute('aria-pressed', b.dataset.sort === sort);
   }
   const what = (i, more, under = word ? LOVE : kind) => {
-    const fit = good(i).filter(t => t !== under).join(', '), off = bad(i).filter(t => !word || t !== i.name).join(', ');
+    const fit = good(i).filter(t => t !== under && t !== i.name).join(', '), off = bad(i).filter(t => !word || t !== i.name).join(', ');
     const why = fit ? `<b>${fit}</b>` : off && !word ? `${HATE}(${off})` : off;
     return `<span class="what">${esc(i.name)}<small>${[i.kind, why, more].filter(Boolean).join(' · ')}</small></span>`;
   };
@@ -254,7 +310,7 @@ function listGifts(still) {
   const log = n => times(who.id, n) ? `${times(who.id, n)}번 줌` : '';
   let html;
   if (word) {
-    const hit = [...new Map([...[...who.loves, ...picked(who)].map(about), ...all].map(i => [i.name, i])).values()].filter(i => bare(i.name).includes(bare(word)));
+    const hit = [...new Map([...[...who.loves, ...who.likes, ...picked(who)].map(about), ...all].map(i => [i.name, i])).values()].filter(i => bare(i.name).includes(bare(word)));
     if (!hit.some(i => i.name === word)) hit.push({ name: word, kind: '직접 입력' });
     const place = i => good(i)[0] === LOVE ? LOVE : good(i).length ? LIKE : bad(i).length ? HATE : REST;
     html = [LOVE, LIKE, REST, HATE].map(t => [t, hit.filter(i => place(i) === t)]).filter(([, some]) => some.length).map(([t, some]) => head(t, `${some.length}개`) + some.map(pick).join('')).join('');
@@ -265,7 +321,7 @@ function listGifts(still) {
     html = (picked(who).map(n => `<li data-row="${esc(n)}"><button type="button" class="hold" aria-label="${esc(n)}, 위아래 화살표로 순서 변경">${HOLD}</button>${what(about(n), log(n))}<button type="button" class="put" data-often="${esc(n)}" aria-label="${esc(n)} 자주 주는 선물">자주</button><button type="button" class="put" data-put="${esc(n)}" aria-label="${esc(n)} 빼기">빼기</button></li>`).join('')
       || '<li class="none">담은 선물이 없습니다. 위의 종류에서 고르거나 이름으로 찾을 수 있습니다.</li>')
       + (gone.length ? head('스타 코브에서 빠진 것', '가장 좋아하는 것 중 목록에 없음') + gone.map(n => `<li>${what(about(n), log(n), LOVE)}<button type="button" class="put" data-put="${esc(n)}" aria-label="${esc(n)} 담기">담기</button></li>`).join('') : '');
-  } else html = some.filter(i => sort === ANY || i.kind === sort).map(pick).join('');
+  } else html = (sort === ANY ? pick(about(kind)) : '') + some.filter(i => sort === ANY || i.kind === sort).map(pick).join('');
   $('pick-list').innerHTML = html;
   $('pick-list').scrollTop = still === true ? top : 0;
   countPicked();
