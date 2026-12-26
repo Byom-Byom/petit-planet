@@ -300,9 +300,11 @@ function listGifts(still) {
     b.setAttribute('aria-pressed', b.dataset.sort === sort);
   }
   const what = (i, more, under = word ? LOVE : kind) => {
-    const fit = good(i).filter(t => t !== under && t !== i.name).join(', '), off = bad(i).filter(t => !word || t !== i.name).join(', ');
-    const why = fit ? `<b>${fit}</b>` : off && !word ? `${HATE}(${off})` : off;
-    return `<span class="what">${esc(i.name)}<small>${[i.kind, why, more].filter(Boolean).join(' · ')}</small></span>`;
+    const loved = who.loves.includes(i.name), off = bad(i), tags = word ? (i.tags || []).filter(t => !off.includes(t)) : [];
+    const fit = [...good(i), ...loved ? who.likes.filter(t => tags.includes(t)) : []].filter(t => t !== under && t !== i.name);
+    const why = [fit.length && `<b>${fit.join(', ')}</b>`, ...tags.filter(t => t !== i.name && !fit.includes(t))].filter(Boolean).join(', ');
+    const no = off.filter(t => !word || t !== i.name).join(', ');
+    return `<span class="what">${esc(i.name)}<small>${[i.kind, no && `${HATE}(${no})`, why, more].filter(Boolean).join(' · ')}</small></span>`;
   };
   const head = (title, note) => `<li class="head"><h3>${title}</h3><small>${note}</small></li>`;
   const pick = i => `<li><button type="button" class="line" data-put="${esc(i.name)}">${what(i)}<span class="put" aria-hidden="true"></span></button></li>`;
