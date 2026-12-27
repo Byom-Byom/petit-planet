@@ -148,7 +148,7 @@ h3 { display: flex; align-items: baseline; justify-content: space-between; margi
 #fieldTool:not([hidden]) + .goals { margin-top: 10px; }
 #how + h3 { margin-top: 6px; }
 #fieldTool { margin-top: 10px; }
-.goals { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; }
+.goals { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .goals button { --pick: var(--fill); height: 44px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--key); font-weight: 700; line-height: 1; }
 #how, .key { margin-top: 7px; font-size: 13px; }
 #how { min-height: 18px; line-height: 18px; color: var(--warn); }

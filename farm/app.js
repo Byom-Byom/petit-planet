@@ -73,7 +73,7 @@ function samples() {
     ['plump', ['tomato', 'melon'], rect(15, 21, 8, 4)],
     ['strange', ['rice', 'wheat'], rect(15, 30, 4, 4)],
     ['both', ['corn', 'straw'], rect(20, 21, 4, 4)],
-    ['strange', ['carrot', 'potato', 'eggplant'], rect(20, 26, 4, 3)],
+    ['dream', ['carrot'], rect(20, 26, 4, 3)],
     ['plump', ['chili'], [...rect(20, 32, 2, 1), ...rect(21, 31, 4, 2), ...rect(23, 32, 2, 1)], true],
   ];
   return [{ name: '농장 1', limit: MAX, scares: [], fields: list.map(([goal, crops, spots, free], k) => ({ id: k + 1, name: `밭 ${k + 1}`, goal, crops, free, cells: pattern(goal, crops, spots, free) })) }];
@@ -85,8 +85,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved?.v === 4) state = { ...state, ...saved, custom: saved.custom.filter(c => /^my\d+$/.test(c.id)).map(c => ({ ...c, color: /^#[\da-f]{6}$/i.test(c.color) ? c.color : '#2E9C8F' })) };
 } catch {}
-if (state.brush.goal === 'dream') state.brush.goal = 'plump';
-if (!['same', 'mix'].includes(state.view)) state.view = 'same';
+if (!['same', 'mix', 'quad'].includes(state.view)) state.view = 'same';
 state.feed = { mode: 'spot', count: 30, first: 'both', by: 'any', crops: [], ...state.feed };
 let sel = null, brushCrop = null, editing = null, tab = 'plan', zoom = 3, cursor = (ROWS / 2) * COLS + COLS / 2, keys = false;
 
@@ -227,7 +226,7 @@ function icon(c) {
 }
 const SCARE = '<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-scare"/></svg>';
 const edges = (i, has) => [has(i - COLS) && 'n', has(i + COLS) && 's', colOf(i) > 0 && has(i - 1) && 'w', colOf(i) < COLS - 1 && has(i + 1) && 'e'].filter(Boolean).join(' ');
-const roleOf = (x, goal) => goal === 'dream' && x.mark !== goal ? GOALS[x.mark] : '';
+const roleOf = (x, goal) => goal !== 'dream' ? '' : x.mark === goal ? '씨앗' : GOALS[x.mark];
 function tile(x, has, cls = '', mark = '', role = '') {
   const d = document.createElement('div');
   d.className = `on m-${x.mark} ${edges(x.i, has)} ${cls} ${role && 'role'}`;
@@ -248,8 +247,9 @@ const fence = cells => [...cells].map(i => {
   d.style.cssText = `--r:${rowOf(i)};--c:${colOf(i)}`;
   return d;
 });
+const fed = () => plan().fields.filter(f => f.goal !== 'dream').flatMap(f => f.cells).filter(x => x.mark !== 'dream');
 const feedOrder = () => {
-  const planted = new Set(plan().fields.flatMap(f => f.cells.map(x => x.crop)));
+  const planted = new Set(fed().map(x => x.crop));
   return [...new Set([...state.feed.crops, ...sorted(crops()).map(c => c.id)])].filter(id => planted.has(id));
 };
 function pours(spots) {
@@ -262,13 +262,13 @@ function pours(spots) {
   return [...seen.values()];
 }
 function feeding(info) {
-  const aim = state.feed.first, aims = { both: Object.keys(GOALS), strange: ['strange', 'both'], plump: ['plump', 'both', 'dream'] }[aim];
+  const aim = state.feed.first, aims = { both: Object.keys(GOALS), strange: ['strange', 'both'], plump: ['plump', 'both'] }[aim];
   const { mode, count } = state.feed, first = state.feed.by === 'crop' ? feedOrder() : [];
   const worth = x => {
     const { ok, same, mix } = info.get(x.i), k = first.indexOf(x.crop);
     return ok * 1e5 + (k < 0 ? 0 : 99 - k) * 1000 + aims.includes(x.mark) * 500 + { both: same + mix * 3, strange: mix * 10 + same, plump: same * 10 + mix }[aim];
   };
-  const line = plan().fields.flatMap(f => f.cells).map(x => [x.i, worth(x)]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  const line = fed().map(x => [x.i, worth(x)]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   if (mode === 'count') {
     const value = new Map(line), got = new Map(), each = pours([...value.keys()]), end = Math.min(count, line.length);
     while (got.size < end) {
@@ -408,6 +408,13 @@ function joining(f, x) {
   const avoid = both ? line : [...side, ...line];
   return { ...x, crop: [x.crop, ...f.crops].find(id => !avoid.includes(id)) || x.crop };
 }
+function remark(f) {
+  if (f.goal !== 'dream') return;
+  new Set(f.cells.map(x => x.crop)).forEach(id => {
+    const own = f.cells.filter(x => x.crop === id);
+    pattern('dream', [id], own.map(x => x.i), true).forEach((x, k) => { own[k].mark = x.mark; });
+  });
+}
 function draw(i, stroke) {
   const g = gridOf(), b = state.brush, t = g[i];
   if (scare(i)) return stroke;
@@ -416,6 +423,7 @@ function draw(i, stroke) {
     if (t.x.crop === id) return stroke;
     keep();
     t.x.crop = id;
+    remark(t.f);
     changed();
     return stroke;
   }
@@ -424,6 +432,7 @@ function draw(i, stroke) {
   const f = stroke || near.find(f => f?.free && f.goal === b.goal && f.crops.join() === b.crops.join());
   if (f) f.cells.push(...sow(i).map(x => joining(f, x)));
   const made = f || addField(sow(i), true);
+  remark(made);
   changed();
   return made;
 }
@@ -894,14 +903,14 @@ function drawReport(info) {
   all('[data-view]').forEach(b => { b.ariaChecked = b.dataset.view === state.view; });
 }
 function drawFeed() {
-  const { mode, first, by, count } = state.feed, n = used();
+  const { mode, first, by, count } = state.feed, n = fed().length;
   all('[data-mode]').forEach(b => { b.ariaChecked = b.dataset.mode === mode; });
   all('[data-first]').forEach(b => { b.ariaChecked = b.dataset.first === first; });
   all('[data-by]').forEach(b => { b.ariaChecked = b.dataset.by === by; });
   $('feedKey').hidden = mode !== 'spot';
   $('feedAmount').hidden = mode !== 'count';
   if (document.activeElement !== $('feedCount')) $('feedCount').value = count;
-  $('feedNote').textContent = !n ? '배치한 칸 없음' : count < n ? `${n}칸 중 ${count}칸` : '모든 칸에 충분';
+  $('feedNote').textContent = !n ? '추천할 칸 없음' : count < n ? `${n}칸 중 ${count}칸` : '모든 칸에 충분';
   $('feedTip').hidden = $('feedCrops').hidden = by !== 'crop';
   $('feedCrops').replaceChildren(...feedOrder().map((id, k) => chip(crop(id), k, setFeedOrder)));
 }
@@ -928,7 +937,6 @@ function changed() {
   $('over').textContent = n > p.limit ? `보유 칸보다 ${n - p.limit}칸 많음` : '';
   $('used').classList.toggle('over', n > p.limit);
   Object.keys(GOALS).forEach(k => { $('sum-' + k).textContent = p.fields.reduce((s, f) => s + f.cells.filter(x => (f.goal === 'dream' ? 'dream' : x.mark) === k).length, 0) + '칸'; });
-  $('sum-dream').parentElement.hidden = !p.fields.some(f => f.goal === 'dream');
   $('undo').disabled = !past.get(p)?.length;
   $('clear').disabled = !n && !p.scares.length;
   $('layout').replaceChildren(...state.layouts.map((l, i) => new Option(l.name, i, false, i === state.cur)));
