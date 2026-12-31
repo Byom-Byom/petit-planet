@@ -110,14 +110,17 @@ dt i, .goals i, .key i, .rules h3 i { flex: none; width: 13px; height: 13px; bor
 .on i, .post i { position: absolute; right: 3px; bottom: 3px; min-width: 17px; padding: 0 3px; background: var(--paper); border-radius: 4px; font: 700 12px/17px "LINE Seed KR", sans-serif; text-align: center; }
 .on b { position: absolute; inset: 3px 0 auto; font: 700 12px/14px "LINE Seed KR", sans-serif; text-align: center; pointer-events: none; }
 .on.role .ico { width: 58%; height: 58%; margin-top: 14px; }
+.on.role:is(.m-plump, .m-strange) .ico { width: calc(var(--cell) - 18px); height: calc(var(--cell) - 18px); margin-top: 13px; }
+.on.role.m-dream .ico { width: 42%; height: 42%; }
 .small b, .small .post:not(.idle) i { display: none; }
 .small .on:has(i) .ico { display: none; }
 .small .on i { position: relative; top: 1px; right: auto; bottom: auto; min-width: 0; padding: 0; background: none; }
 .small .on.role .ico { margin-top: 0; }
-.small .on.m-plump.role .ico { width: 80%; height: 80%; }
+.small .on.role:is(.m-plump, .m-strange) .ico { width: 84%; height: 84%; margin-top: 0; }
 .on.sel::before { --rim: var(--ink); }
 .on.one::after, #cursor { content: ""; position: absolute; inset: 4px; border: 2px solid var(--ink); border-radius: 5px; }
 .on.dim { opacity: .35; }
+.on.feed b { top: 5px; }
 .on.feed.next::after { border-style: dashed; }
 .on.feed::after { content: ""; position: absolute; inset: 3px; border: 2px solid var(--star); border-radius: 6px; }
 #scares { pointer-events: none; }
@@ -190,8 +193,8 @@ h3 { display: flex; align-items: baseline; justify-content: space-between; margi
 .feeds .key i.dashed { border-style: dashed; }
 #feedCrops { height: auto; flex-wrap: wrap; margin: 8px 0 0; }
 #feedCrops > * { flex: none; width: 44px; }
-#ratio { margin-bottom: 8px; }
-#ratio h3 { margin-top: 12px; }
+#ratio, #blend { margin-bottom: 8px; }
+#ratio h3, #blend h3 { margin-top: 12px; }
 .tip { color: var(--soft); font-size: 13px; font-weight: 400; }
 .sort { cursor: grab; touch-action: none; }
 .key { display: flex; align-items: center; gap: 6px; }
@@ -222,7 +225,17 @@ tbody .ico { width: 32px; height: 32px; }
 .rules .when { margin-bottom: 14px; }
 .rules dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; }
 .rules dt { font-weight: 700; white-space: nowrap; }
-.rules ul + p, .rules p + p, .rules p + ul, .rules p + dl { margin-top: 10px; }
+.rules h4 { margin: 18px 0 8px; font-size: 15px; }
+#radiant > li { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 4px 12px; margin: 0; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+#radiant li::before { content: none; }
+#radiant b { display: flex; align-items: center; gap: 6px; }
+#radiant .ico { flex: none; width: 24px; height: 24px; }
+#radiant ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 2px 8px; }
+#radiant ul li { margin: 0; padding: 0; white-space: nowrap; }
+#radiant small { color: var(--soft); font-size: 13px; }
+.rules :is(#radiant, .hues) i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; background: var(--hue); }
+.h-red { --hue: #e2506c; } .h-yellow { --hue: #e6a31c; } .h-green { --hue: #5da23b; } .h-teal { --hue: #2ba79f; } .h-blue { --hue: #5a7fe0; } .h-purple { --hue: #9a6ae0; }
+.rules ul + p, .rules p + p, .rules dl + p, .rules p + ul, .rules p + dl { margin-top: 10px; }
 .rules li { position: relative; padding-left: 16px; }
 .rules li + li { margin-top: 6px; }
 .rules li::before { content: ""; position: absolute; left: 2px; top: .7em; width: 5px; height: 5px; border-radius: 50%; background: var(--soft); }

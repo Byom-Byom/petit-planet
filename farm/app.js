@@ -46,6 +46,38 @@ function bands(h, n, ratio = 'even') {
   banded.set(key, rows);
   return rows;
 }
+const rowsOf = h => {
+  const n = Math.ceil(h / 3), last = n > 1 && h > 4 ? h - 2 : h - 1;
+  return new Set(Array.from({ length: n }, (_, k) => n > 1 ? 1 + Math.round(k * (last - 1) / (n - 1)) : Math.min(1, h - 1)));
+};
+const squares = (at, spots) => spots.filter(i => colOf(i) < COLS - 1).map(i => [i, i + 1, i + COLS, i + COLS + 1])
+  .filter(q => q.every(j => at.has(j)) && q.map(j => at.get(j)).sort().join() === 'dream,dream,plump,strange');
+function crowned(spots, blend = 'plump') {
+  const { top, left, w, h } = bounds(spots);
+  let best = { score: [0, 0, 0, 0], at: new Map(spots.map(i => [i, 'dream'])) };
+  for (const turn of [false, true]) {
+    const step = turn ? COLS : 1, order = i => turn ? colOf(i) - left : rowOf(i) - top;
+    const base = rowsOf(turn ? w : h);
+    for (const pick of [r => base.has(r), ...[0, 1, 2].map(k => r => r % 3 === k)]) {
+      const line = spots.filter(i => pick(order(i))).sort((a, b) => order(a) - order(b) || a - b), runs = [];
+      line.forEach(i => { if (runs.at(-1)?.at(-1) === i - step) runs.at(-1).push(i); else runs.push([i]); });
+      const long = runs.filter(run => run.length > 1);
+      if (blend === 'equal' && long.reduce((n, run) => n + run.length, 0) % 2) long.findLast(run => run.length % 2).pop();
+      const at = new Map(spots.map(i => [i, 'dream'])), [many, few] = blend === 'strange' ? ['strange', 'plump'] : ['plump', 'strange'];
+      long.reduce((n, run) => {
+        run.forEach((i, k) => { at.set(i, (blend === 'equal' ? (n + k) % 2 : k % 3 === 1 || k === run.length - 1 && k % 3 === 0) ? few : many); });
+        return n + run.length;
+      }, 0);
+      const good = squares(at, spots), near = new Set(good.flat());
+      spots.forEach(i => { if (!near.has(i)) at.set(i, 'dream'); });
+      const count = mark => [...near].filter(i => at.get(i) === mark).length, seeds = count('dream');
+      const score = [seeds && (blend !== 'equal' || count('plump') === count('strange')) ? 1 : 0, seeds, near.size, good.length];
+      const k = score.findIndex((v, j) => v !== best.score[j]);
+      if (k >= 0 && score[k] > best.score[k]) best = { score, at };
+    }
+  }
+  return best.at;
+}
 function pattern(goal, kinds, spots, free, ratio) {
   if (!spots.length) return [];
   const { top, left, w, h } = bounds(spots), n = kinds.length;
@@ -53,7 +85,11 @@ function pattern(goal, kinds, spots, free, ratio) {
     const least = goal === 'dream' ? 2 : 1, wide = goal === 'dream' ? w >= 4 || h < 4 : w >= h, half = Math.ceil(n / 2);
     const long = wide ? w : h, edge = Math.max(Math.min(Math.round(long * half / n), long - least), least);
     const first = i => (wide ? colOf(i) - left : rowOf(i) - top) < edge;
-    return [...pattern(goal, kinds.slice(0, half), spots.filter(first), free), ...pattern(goal, kinds.slice(half), spots.filter(i => !first(i)), free)];
+    return [...pattern(goal, kinds.slice(0, half), spots.filter(first), free, ratio), ...pattern(goal, kinds.slice(half), spots.filter(i => !first(i)), free, ratio)];
+  }
+  if (goal === 'dream') {
+    const at = crowned(spots, ratio);
+    return spots.map(i => ({ i, crop: kinds[0], mark: at.get(i) }));
   }
   const rows = goal === 'both' && w > 1 && n > 1 && n <= h && bands(h, n, ratio);
   const skip = n < 4 ? 1 : n === 4 ? Math.min(w, 2) : free ? 3 : Math.min(w, Math.max(3, Math.ceil((n - w) / (h - 1 || 1))));
@@ -63,8 +99,7 @@ function pattern(goal, kinds, spots, free, ratio) {
     if (goal === 'strange') return { i, crop: kinds[(free ? rowOf(i) * skip + colOf(i) : r * skip + c) % n], mark: goal };
     if (rows) return { i, crop: kinds[rows[r]], mark: goal };
     if (goal === 'both') return { i, crop: kinds[(free ? rowOf(i) : r * parts + Math.floor(c * parts / w)) % n], mark: goal };
-    const parent = goal === 'dream' && h > 1 && r % 3 === (h % 3 === 1 ? 0 : 1);
-    return { i, crop: kinds[0], mark: parent ? (c % 2 ? 'strange' : 'plump') : goal };
+    return { i, crop: kinds[0], mark: goal };
   });
 }
 const rect = (r, c, w, h) => Array.from({ length: w * h }, (_, k) => (r + Math.floor(k / w)) * COLS + c + k % w);
@@ -165,12 +200,12 @@ function study(list = plan().fields.flatMap(f => f.cells)) {
     const near = around(x.i).map(j => g.get(j)).filter(Boolean), other = near.filter(y => y.crop !== x.crop);
     const same = near.length - other.length, mix = new Set(other.map(y => y.crop)).size;
     const ok = quad.has(x.i) || { plump: same > 0, strange: mix > 0, both: same > 0 && mix > 0, dream: false }[x.mark];
-    info.set(x.i, { same, mix, ok, quad: quad.has(x.i) });
+    info.set(x.i, { same, mix, ok, quad: quad.has(x.i), seed: quad.has(x.i) && x.mark === 'dream' });
   });
   return info;
 }
 
-const WORTH = { plump: x => x.same, strange: x => x.mix, both: x => x.same + x.mix, dream: x => +x.quad };
+const WORTH = { plump: x => x.same, strange: x => x.mix, both: x => x.same + x.mix, dream: x => x.seed * 100 };
 function gather(full, n) {
   const on = new Set(full), near = i => around(i).filter(j => on.has(j)).length;
   const poorest = () => [...on].reduce((a, b) => near(b) < near(a) ? b : a);
@@ -210,9 +245,9 @@ function best(goal, crops, n, ratio) {
   return top.cells;
 }
 function auto() {
-  const { goal, crops, count, ratio } = state.brush, n = crops.length;
+  const { goal, crops, count } = state.brush, ratio = shareOf(state.brush), n = crops.length;
   if (mixed(goal) || n === 1) return best(goal, crops, count, ratio);
-  const blocks = crops.map((id, k) => Math.floor(count / n) + (k < count % n)).flatMap((size, k) => size ? [best(goal, [crops[k]], size)] : []);
+  const blocks = crops.map((id, k) => Math.floor(count / n) + (k < count % n)).flatMap((size, k) => size ? [best(goal, [crops[k]], size, ratio)] : []);
   const boxes = blocks.map(b => bounds(b.map(x => x.i))), w = Math.max(...boxes.map(b => b.w)), h = Math.max(...boxes.map(b => b.h));
   const across = n < 4 ? n : Math.ceil(Math.sqrt(n));
   return blocks.flatMap((b, k) => b.map(x => ({ ...x, i: x.i + (Math.floor(k / across) * h + 1 - boxes[k].top) * COLS + k % across * w + 1 - boxes[k].left })));
@@ -224,6 +259,42 @@ map.style.setProperty('--rows', ROWS);
 function icon(c) {
   return `<svg class="ico" viewBox="0 0 32 32"${mine(c) ? ` style="color:${c.color}"` : ''} aria-hidden="true"><use href="#i-${mine(c) ? 'sprout' : c.id}"/></svg>`;
 }
+const ODD = {
+  rice: ['B98A1E', 'B8481F', 'E9BC45', 'F08A50'],
+  wheat: ['B57A1F', 'B33A2A', 'E8AE4A', 'EE6B52'],
+  chili: ['A01D17', 'C2630F', 'DB3A2D', 'F79A3E'],
+  garlic: ['B9A98A', '6B4A8C', 'F2EADA', 'B794D6'],
+  dragon: ['B02660', 'BF8A10', 'EA4F8B', 'F7CF45'],
+  tomato: ['B92A1C', 'A82766', 'EE4E37', 'EE6FAE'],
+  carrot: ['C9650C', '9E2230', 'F8953A', 'E4525A'],
+  potato: ['93642F', '8E2F3A', 'D3A163', 'D9737A'],
+  cabbage: ['3F7F26', '5A3A86', '74B84C', '8F68BD', '5DA23B', '7A53AB', 'B2DD84', 'CDB0E8'],
+  corn: ['C58C0A', '5E3A8C', 'FACF3E', 'A77BD0'],
+  pine: ['C48309', 'A32A2E', 'F7C52E', 'EC6A52', 'B5780C', '8E1F26'],
+  melon: ['7BA336', 'C49A1E', 'B5D967', 'F3D658'],
+  straw: ['AF2034', 'E08A9B', 'EF4B5F', 'FFEDEE', 'FFE08A', 'E0566C'],
+  eggplant: ['432471', '9A4FA0', '7A52B5', 'E0A3DC'],
+  cucumber: ['2B6B2B', 'B98512', '57A847', 'F0C93F'],
+  blue: ['2F4399', 'A8325E', '6381DE', 'EF7FA5', '26357A', '8A2148'],
+  passion: ['5A2257', 'B98512', '8F4389', 'F2C53D'],
+};
+const drawn = c => $('i-' + (mine(c) ? 'sprout' : c.id)).innerHTML.replace(/currentColor/g, c.color);
+function odd(c) {
+  const dye = ODD[c.id] || [], one = drawn(c).replace(/#([\dA-F]{6})/g, (all, hex) => dye.includes(hex) ? '#' + dye[dye.indexOf(hex) + 1] : all);
+  return [[-1, 0], [14, 0], [6.5, 13]].map(([x, y]) => `<svg x="${x}" y="${y}" width="19" height="19" viewBox="0 0 32 32">${one}</svg>`).join('');
+}
+const grain = (x, y, a, dark, light) => `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="4.3" ry="4.9" fill="${dark}"/><ellipse cx="-.5" cy="-.5" rx="3.4" ry="4" fill="${light}"/><ellipse cx="-1.4" cy="-1.8" rx=".9" ry="1.4" fill="#fff" fill-opacity=".5"/></g>`;
+const FAT = {
+  rice: '<path fill="none" stroke="#6E8F2E" stroke-width="2.2" stroke-linecap="round" d="M14 27C6 18 6 5 17 4"/>' + [[18, 5, 70], [24, 8.5, 30], [17.5, 12, 10], [25, 16, 5], [18.5, 20, 0]].map(g => grain(...g, '#B98A1E', '#F2C64E')).join(''),
+  wheat: '<path fill="none" stroke="#B57A1F" stroke-width="1.3" stroke-linecap="round" d="M8 9L5 3M24 9l3-6M7.500 15L3.500 10M24.500 15l4-5"/>' + [[11.8, 20, -24], [20.2, 20, 24], [11.8, 13.5, -24], [20.2, 13.5, 24], [16, 6.5, 0]].map(g => grain(...g, '#B57A1F', '#EDB64F')).join(''),
+  chili: '<path fill="#A01D17" d="M10 9c6-4 17-1 17 7.500C27 23 20 27 13 26c-5-.8-6.500-6-2.500-7.500 2-.6 3 1.500 1.500 2.500 2 .5 3-1.500 2-4-1-2.600-5.500-5-4-8z"/><path fill="#DB3A2D" d="M12 9.500c5-2.500 13.500-.5 13.500 6.800 0 5-5 8-9.500 8.200 1.500-3 .8-6-1-8.500-1.500-2-4.200-4.200-3-6.500z"/><ellipse cx="21" cy="13.500" rx="1.600" ry="3" fill="#fff" fill-opacity=".45" transform="rotate(-24 21 13.500)"/><path fill="#356620" d="M9 11c0-3.500 2.500-5.500 6-6l1-4 3 1-.8 3.300c4.300.3 6.800 2.700 6.800 6-3-1.300-4.600-1.200-6.500.2-1.700-1.700-3.300-1.800-5 0C12 10 10.700 10 9 11z"/>',
+  blue: '<circle cx="16" cy="13.500" r="11" fill="#2F4399"/><circle cx="15.500" cy="13" r="9.900" fill="#6381DE"/><path fill="#26357A" d="M16 4.500l2 3.800 4.300.4-3.300 2.900 1 4.300-4-2.300-4 2.300 1-4.300-3.300-2.900 4.300-.4z"/><ellipse cx="9" cy="15" rx="1.500" ry="3" fill="#fff" fill-opacity=".45" transform="rotate(20 9 15)"/>',
+  cucumber: '<path fill="#2B6B2B" d="M16 1c7 0 10 5.500 10 12.500S23 26.500 16 26.500 6 20.500 6 13.500 9 1 16 1z"/><path fill="#57A847" d="M15.700 2.200c6 0 8.800 5 8.800 11.300S21.700 25 15.700 25 7.300 19.800 7.300 13.500s2.400-11.300 8.400-11.300z"/><path fill="none" stroke="#A5D98A" stroke-width="1.400" stroke-linecap="round" d="M11.500 8v11M16 5v17M20.500 8v11"/>',
+};
+const fat = c => (FAT[c.id] || `<svg x="${WIDE.includes(c.id) ? 2 : 4}" y="0" width="${WIDE.includes(c.id) ? 28 : 24}" height="26" viewBox="0 0 32 32" preserveAspectRatio="none">${drawn(c)}</svg>`)
+  + '<path fill="#5B3A22" d="M3.500 31.500c.5-4.500 5-7 12.500-7s12 2.500 12.500 7z"/><path fill="#356620" d="M16 28.500C10 30.500 3.500 27.500 1.500 20 9 19.500 14 22.500 16 28.500zM16 28.500c6 2 12.500-1 14.500-8.500C23 19.500 18 22.500 16 28.500z"/><path fill="#5DA23B" d="M15 27.500C10.500 28.300 6 26 3.500 21.300 9 21.500 13 23.500 15 27.500zM17 27.500c4.500.8 9-1.500 11.500-6.200C23 21.500 19 23.500 17 27.500z"/>';
+const WIDE = ['corn', 'carrot', 'pine', 'garlic'];
+const special = (c, mark) => mark === 'plump' ? fat(c) : mark === 'strange' ? odd(c) : '';
 const SCARE = '<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-scare"/></svg>';
 const edges = (i, has) => [has(i - COLS) && 'n', has(i + COLS) && 's', colOf(i) > 0 && has(i - 1) && 'w', colOf(i) < COLS - 1 && has(i + 1) && 'e'].filter(Boolean).join(' ');
 const roleOf = (x, goal) => goal !== 'dream' ? '' : x.mark === goal ? '씨앗' : GOALS[x.mark];
@@ -231,7 +302,8 @@ function tile(x, has, cls = '', mark = '', role = '') {
   const d = document.createElement('div');
   d.className = `on m-${x.mark} ${edges(x.i, has)} ${cls} ${role && 'role'}`;
   d.style.cssText = `--r:${rowOf(x.i)};--c:${colOf(x.i)}`;
-  d.innerHTML = icon(crop(x.crop)) + (role && `<b>${role}</b>`) + (mark === '' ? '' : `<i>${mark}</i>`);
+  const own = role && special(crop(x.crop), x.mark);
+  d.innerHTML = (own ? `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true">${own}</svg>` : icon(crop(x.crop))) + (role && `<b>${role}</b>`) + (mark === '' ? '' : `<i>${mark}</i>`);
   return d;
 }
 function post(i, count, cls = '') {
@@ -247,7 +319,7 @@ const fence = cells => [...cells].map(i => {
   d.style.cssText = `--r:${rowOf(i)};--c:${colOf(i)}`;
   return d;
 });
-const fed = () => plan().fields.filter(f => f.goal !== 'dream').flatMap(f => f.cells).filter(x => x.mark !== 'dream');
+const fed = () => plan().fields.flatMap(f => f.cells.filter(x => f.goal !== 'dream' || x.mark === 'dream'));
 const feedOrder = () => {
   const planted = new Set(fed().map(x => x.crop));
   return [...new Set([...state.feed.crops, ...sorted(crops()).map(c => c.id)])].filter(id => planted.has(id));
@@ -265,8 +337,8 @@ function feeding(info) {
   const aim = state.feed.first, aims = { both: Object.keys(GOALS), strange: ['strange', 'both'], plump: ['plump', 'both'] }[aim];
   const { mode, count } = state.feed, first = state.feed.by === 'crop' ? feedOrder() : [];
   const worth = x => {
-    const { ok, same, mix } = info.get(x.i), k = first.indexOf(x.crop);
-    return ok * 1e5 + (k < 0 ? 0 : 99 - k) * 1000 + aims.includes(x.mark) * 500 + { both: same + mix * 3, strange: mix * 10 + same, plump: same * 10 + mix }[aim];
+    const { ok, same, mix, seed } = info.get(x.i), k = first.indexOf(x.crop), lead = ok * 1e5 + (k < 0 ? 0 : 99 - k) * 1000;
+    return seed ? lead + 900 : lead + aims.includes(x.mark) * 500 + { both: same + mix * 3, strange: mix * 10 + same, plump: same * 10 + mix }[aim];
   };
   const line = fed().map(x => [x.i, worth(x)]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   if (mode === 'count') {
@@ -353,7 +425,7 @@ function aim(i) {
   const shape = model ? model.map(x => [rowOf(x.i) - box.top + r, colOf(x.i) - box.left + c]) : Array.from({ length: box.w * box.h }, (_, k) => [r + Math.floor(k / box.w), c + k % box.w]);
   const spots = settle(shape, null, nudge(Math.ceil(Math.max(box.w, box.h) / 2) + 1));
   const to = spots || shape.map(([y, x]) => y >= 0 && y < ROWS && x >= 0 && x < COLS ? y * COLS + x : null);
-  const cells = model ? model.map((x, k) => ({ ...x, i: to[k] })).filter(x => x.i != null) : pattern(b.goal, b.crops, to.filter(x => x != null), false, b.ratio);
+  const cells = model ? model.map((x, k) => ({ ...x, i: to[k] })).filter(x => x.i != null) : pattern(b.goal, b.crops, to.filter(x => x != null), false, shareOf(b));
   return { cells, free: shape.length < box.w * box.h || box.w > SIDE, why: lacking(b) ? '작물 2종 이상 필요' : spots ? '' : '놓을 자리 없음' };
 }
 function hover(i) {
@@ -386,7 +458,7 @@ const active = () => state.brush.crops.includes(brushCrop) ? brushCrop : state.b
 const sow = i => pattern(state.brush.goal, mixed(state.brush.goal) ? state.brush.crops : [active()], [i], true);
 function addField(cells, free, ratio) {
   const p = plan(), b = state.brush, id = Math.max(0, ...p.fields.map(f => f.id)) + 1;
-  const f = { id, name: `밭 ${id}`, goal: b.goal, crops: [...b.crops], ratio, free, cells };
+  const f = { id, name: `밭 ${id}`, goal: b.goal, crops: [...b.crops], ratio, blend: b.blend || 'plump', free, cells };
   p.fields.push(f);
   return f;
 }
@@ -412,7 +484,7 @@ function remark(f) {
   if (f.goal !== 'dream') return;
   new Set(f.cells.map(x => x.crop)).forEach(id => {
     const own = f.cells.filter(x => x.crop === id);
-    pattern('dream', [id], own.map(x => x.i), true).forEach((x, k) => { own[k].mark = x.mark; });
+    pattern('dream', [id], own.map(x => x.i), true, f.blend).forEach((x, k) => { own[k].mark = x.mark; });
   });
 }
 function draw(i, stroke) {
@@ -429,7 +501,7 @@ function draw(i, stroke) {
   }
   keep();
   const near = beside(i).map(j => g[j]?.f);
-  const f = stroke || near.find(f => f?.free && f.goal === b.goal && f.crops.join() === b.crops.join());
+  const f = stroke || near.find(f => f?.free && f.goal === b.goal && f.crops.join() === b.crops.join() && (b.goal !== 'dream' || (f.blend || 'plump') === (b.blend || 'plump')));
   if (f) f.cells.push(...sow(i).map(x => joining(f, x)));
   const made = f || addField(sow(i), true);
   remark(made);
@@ -634,7 +706,8 @@ view.addEventListener('blur', () => { keys = false; drawCursor(); ghost([]); });
 const target = () => cell() || field() || state.brush;
 const goalOf = t => t.mark || t.goal;
 const cropsOf = t => t.mark ? [t.crop] : [...new Set([...t.crops, ...(t.cells || []).map(x => x.crop)])];
-function repaint(f) { f.cells = pattern(f.goal, f.crops, f.cells.map(x => x.i), f.free, f.ratio); }
+const shareOf = t => goalOf(t) === 'dream' ? t.blend : t.ratio;
+function repaint(f) { f.cells = pattern(f.goal, f.crops, f.cells.map(x => x.i), f.free, shareOf(f)); }
 function setGoal(goal) {
   const t = target();
   if (sel) remember();
@@ -645,11 +718,11 @@ function setGoal(goal) {
   }
   changed();
 }
-function setRatio(ratio) {
+function setShare(key, value) {
   const t = target();
-  if (t.ratio === ratio) return;
+  if (t[key] === value) return;
   if (sel) remember();
-  t.ratio = ratio;
+  t[key] = value;
   if (sel) repaint(t);
   changed();
 }
@@ -723,7 +796,7 @@ function setSize(w, h) {
   const spots = settle(shape, f, [[0, 0]]);
   if (!spots) { say('늘릴 자리 없음'); return; }
   remember();
-  const old = new Map(f.cells.map(x => [x.i, x])), next = pattern(f.goal, f.crops, spots, false, f.ratio);
+  const old = new Map(f.cells.map(x => [x.i, x])), next = pattern(f.goal, f.crops, spots, false, shareOf(f));
   const steady = f.goal === 'plump' ? !f.crops[1] : f.goal === 'strange' && f.crops.length < 4;
   f.cells = steady ? next.map(x => old.get(x.i) || x) : next;
   f.free = false;
@@ -740,7 +813,7 @@ function drawPanel(info) {
 
   all('[data-goal]').forEach(n => { n.ariaChecked = n.dataset.goal === goal; });
   const bad = f ? (x ? [x] : f.cells).filter(y => !info.get(y.i).ok) : [];
-  const short = !x && !(f && f.free) && list.length - kindsIn(f ? f.cells : b.shape === 'auto' ? auto() : pattern(goal, b.crops, rect(12, 12, ...b.size), false, b.ratio));
+  const short = !x && !(f && f.free) && list.length - kindsIn(f ? f.cells : b.shape === 'auto' ? auto() : pattern(goal, b.crops, rect(12, 12, ...b.size), false, shareOf(b)));
   const trouble = !x && lacking(t) ? '작물 2종 이상 필요'
     : bad.length ? `조건에 안 맞는 칸 ${bad.length}`
     : short > 0 && (f || ['rect', 'auto'].includes(b.shape)) ? `고른 작물 ${list.length}종 중 ${list.length - short}종만 들어감` : '';
@@ -769,6 +842,8 @@ function drawPanel(info) {
   const differs = list.length > 1 && list.length <= room.h && room.w > 1 && new Set(Object.keys(share).map(k => bands(room.h, list.length, k).join())).size > 1;
   $('ratio').hidden = goal !== 'both' || !!x || choose || !!editing || !differs;
   all('[data-ratio]').forEach(n => { n.ariaChecked = n.dataset.ratio === (t.ratio || (f?.free ? '' : 'even')); });
+  $('blend').hidden = goal !== 'dream' || !!x || !!editing;
+  all('[data-blend]').forEach(n => { n.ariaChecked = n.dataset.blend === (t.blend || (f ? '' : 'plump')); });
   const rank = !$('ratio').hidden && !even && list.length > 1;
   $('ratioTip').hidden = !rank;
   $('slots').replaceChildren(...list.map((id, k) => {
@@ -817,7 +892,7 @@ function autoNote() {
     plump: () => `같은 작물 평균 ${mean('same')}칸`,
     strange: () => `다른 작물 평균 ${mean('mix')}종`,
     both: () => `같은 작물 ${mean('same')}칸, 다른 작물 ${mean('mix')}종`,
-    dream: () => `환상 최대 ${crowns(cells)}개`,
+    dream: () => `풍성 ${cells.filter(x => x.mark === 'plump').length}, 기이 ${cells.filter(x => x.mark === 'strange').length}, 환상 최대 ${crowns(cells)}개`,
   }[state.brush.goal]();
 }
 function drawPalette() {
@@ -923,6 +998,29 @@ function drawBook() {
   }));
 }
 
+const CROWNS = {
+  pink: ['벨벳핑크', 'red'], amber: ['앰버옐로우', 'yellow'], jade: ['에메랄드', 'green'], aqua: ['아쿠아', 'green'], azure: ['아주르블루', 'blue'], lilac: ['라일락', 'purple'],
+  haze: ['선헤이즈', 'yellow'], flare: ['선플레어', 'red'], cerulean: ['세룰리언', 'green'], peridot: ['페리도트', 'green'], frost: ['프로스트', 'blue'], nebula: ['네뷸라', 'purple'],
+};
+const HUES = { red: '빨강', yellow: '노랑', green: '초록·청록', teal: '청록', blue: '파랑', purple: '보라' };
+const RADIANT = {
+  rice: 'lilac pink jade cerulean', wheat: 'aqua pink jade cerulean', chili: 'lilac jade pink4 frost', garlic: 'jade aqua lilac haze6', dragon: 'lilac azure jade nebula',
+  tomato: 'pink4 amber jade nebula', carrot: 'aqua jade lilac haze6', potato: 'pink amber4 jade nebula', cabbage: 'pink amber azure haze', corn: 'lilac azure jade cerulean',
+  pine: 'pink azure jade peridot', melon: 'pink aqua lilac frost', straw: 'amber azure lilac frost', eggplant: 'amber aqua jade flare', cucumber: 'azure pink amber flare',
+  blue: 'aqua amber lilac peridot', passion: 'pink jade azure peridot',
+};
+function drawRadiant() {
+  $('radiant').replaceChildren(...sorted(CROPS).map(c => {
+    const li = document.createElement('li');
+    li.innerHTML = `<b>${icon(c)}<span></span></b><ul>${RADIANT[c.id].split(' ').map((word, k) => {
+      const [, id, own] = word.match(/(\D+)(\d?)/), [name, base] = CROWNS[id], hue = c.id === 'melon' && id === 'aqua' ? 'teal' : base;
+      return `<li><i class="h-${hue}"></i>${name} <small>${HUES[hue]} ${own || (k < 3 ? 2 : 4)}</small></li>`;
+    }).join('')}</ul>`;
+    li.querySelector('span').textContent = nameOf(c);
+    return li;
+  }));
+}
+
 function changed() {
   const p = plan(), n = used();
   if (sel && (!field() || (sel.i != null && !cell()))) sel = null;
@@ -947,6 +1045,7 @@ function changed() {
   drawReport(info);
   drawFeed();
   if (tab === 'crops') drawBook();
+  if (tab === 'rules') drawRadiant();
   if (sel || tab !== 'plan') ghost([]);
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { say('배치 저장 실패'); }
 }
@@ -964,7 +1063,8 @@ all('[data-grow]').forEach(b => {
 all('[data-view]').forEach(b => { b.onclick = () => { state.view = b.dataset.view; changed(); }; });
 all('[data-by]').forEach(b => { b.onclick = () => { state.feed.by = b.dataset.by; changed(); }; });
 all('[data-mode]').forEach(b => { b.onclick = () => { state.feed.mode = b.dataset.mode; changed(); }; });
-all('[data-ratio]').forEach(b => { b.onclick = () => setRatio(b.dataset.ratio); });
+all('[data-ratio]').forEach(b => { b.onclick = () => setShare('ratio', b.dataset.ratio); });
+all('[data-blend]').forEach(b => { b.onclick = () => setShare('blend', b.dataset.blend); });
 all('[data-first]').forEach(b => { b.onclick = () => { state.feed.first = b.dataset.first; changed(); }; });
 all('[data-move]').forEach(b => {
   b.onclick = () => {
@@ -1096,8 +1196,8 @@ $('savePng').onclick = e => {
       const c = crop(x.crop), on = edges(x.i, j => has.has(j)).split(' ');
       const [n, s, w, r] = ['n', 's', 'w', 'e'].map(k => on.includes(k) ? 0 : 2);
       const rim = [[n, `0 ${n} H${S}`], [s, `0 ${S - s} H${S}`], [w, `${w} 0 V${S}`], [r, `${S - r} 0 V${S}`]].filter(a => a[0]).map(a => `M${a[1]}`).join('');
-      const role = roleOf(x, f.goal), [ix, iy, size] = role ? [11, 19, S - 22] : [8, 8, S - 16];
-      return `<g transform="translate(${(colOf(x.i) - box.left) * S} ${(rowOf(x.i) - box.top) * S})"><rect x="${w}" y="${n}" width="${S - w - r}" height="${S - n - s}" fill="${color('fill', x.mark)}"/><path d="${rim}" stroke="${color('rim', x.mark)}" stroke-width="2"/>${role && `<text x="${S / 2}" y="15" font-size="12" font-weight="700" text-anchor="middle">${role}</text>`}<svg x="${ix}" y="${iy}" width="${size}" height="${size}" viewBox="0 0 32 32">${$('i-' + (mine(c) ? 'sprout' : c.id)).innerHTML.replace(/currentColor/g, c.color)}</svg></g>`;
+      const role = roleOf(x, f.goal), [ix, iy, size] = role ? { plump: [10, 18, 32], strange: [10, 18, 32], both: [11, 19, 30], dream: [15, 22, 22] }[x.mark] : [8, 8, S - 16];
+      return `<g transform="translate(${(colOf(x.i) - box.left) * S} ${(rowOf(x.i) - box.top) * S})"><rect x="${w}" y="${n}" width="${S - w - r}" height="${S - n - s}" fill="${color('fill', x.mark)}"/><path d="${rim}" stroke="${color('rim', x.mark)}" stroke-width="2"/>${role && `<text x="${S / 2}" y="15" font-size="12" font-weight="700" text-anchor="middle">${role}</text>`}<svg x="${ix}" y="${iy}" width="${size}" height="${size}" viewBox="0 0 32 32">${role && special(c, x.mark) || drawn(c)}</svg></g>`;
     }).join('');
   }).join('');
   const spot = i => `translate(${(colOf(i) - box.left) * S} ${(rowOf(i) - box.top) * S})`;
