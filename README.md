@@ -16,10 +16,10 @@
 
 - 사이트 코드와 직접 제작한 작물·꽃 그림과 아이콘에는 [MIT License](LICENSE)가 적용됩니다.
 - LINE Seed KR 글꼴의 저작권은 LY Corporation에 있으며, [SIL Open Font License 1.1](assets/fonts/OFL.txt)이 적용됩니다.
-- 게임 로고와 시즌 스토리 그림, 이웃 얼굴 아이콘, 숙제 페이지의 배경 그림, 링크 미리보기 그림, 뵴 로고에는 MIT License가 적용되지 않습니다.
+- 게임 로고와 시즌 스토리·이벤트 그림, 이웃 얼굴 아이콘, 숙제 페이지의 배경 그림, 링크 미리보기 그림, 뵴 로고에는 MIT License가 적용되지 않습니다.
 
 ## 게임 저작권
 
-이 사이트는 팬이 제작한 비상업 사이트이며, HoYoverse와 관련이 없습니다. 게임 로고와 시즌 스토리 그림, 이웃 얼굴 아이콘, 캐릭터의 저작권은 COGNOSPHERE에 있습니다. 숙제 페이지의 배경 그림은 AI로 생성한 2차 창작물입니다.
+이 사이트는 팬이 제작한 비상업 사이트이며, HoYoverse와 관련이 없습니다. 게임 로고와 시즌 스토리·이벤트 그림, 이웃 얼굴 아이콘, 캐릭터의 저작권은 COGNOSPHERE에 있습니다. 숙제 페이지의 배경 그림은 AI로 생성한 2차 창작물입니다.
 
 Copyright © COGNOSPHERE. All Rights Reserved. All other property not derived from Petit Planet, and all rights, title, and interest therein (including intellectual property rights), belong to their respective rights holders.

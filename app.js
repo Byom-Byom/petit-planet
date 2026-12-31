@@ -84,7 +84,7 @@ function show(to) {
     t.tabIndex = on ? 0 : -1;
   }
   for (const l of document.querySelectorAll('[data-list]')) l.hidden = l.dataset.list !== to;
-  for (const e of document.querySelectorAll('.season, .story')) e.hidden = to !== 'event';
+  document.querySelector('.duo').hidden = to !== 'event';
   document.querySelector('.earn').hidden = to !== 'must';
   $('edit-open').disabled = !(to in PLACES);
   $('list').setAttribute('aria-labelledby', `tab-${to}`);
@@ -102,6 +102,13 @@ function tick() {
     if (now < new Date(p.dataset.open)) continue;
     p.classList.add('open');
     p.querySelector('span').textContent = '열림';
+  }
+  for (const e of document.querySelectorAll('[data-until]')) e.hidden = now >= new Date(e.dataset.until);
+  for (const e of document.querySelectorAll('[data-from]')) {
+    if (now < new Date(e.dataset.from)) continue;
+    const over = now >= new Date(e.dataset.to), text = over ? '종료' : e.dataset.end, dd = e.querySelector('dd');
+    e.className = over ? 'over' : 'on';
+    if (dd.textContent !== text) dd.textContent = text;
   }
 }
 
