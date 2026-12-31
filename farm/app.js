@@ -52,7 +52,7 @@ const rowsOf = h => {
 };
 const squares = (at, spots) => spots.filter(i => colOf(i) < COLS - 1).map(i => [i, i + 1, i + COLS, i + COLS + 1])
   .filter(q => q.every(j => at.has(j)) && q.map(j => at.get(j)).sort().join() === 'dream,dream,plump,strange');
-function crowned(spots, blend = 'plump') {
+function lined(spots, blend) {
   const { top, left, w, h } = bounds(spots);
   let best = { score: [0, 0, 0, 0], at: new Map(spots.map(i => [i, 'dream'])) };
   for (const turn of [false, true]) {
@@ -63,9 +63,9 @@ function crowned(spots, blend = 'plump') {
       line.forEach(i => { if (runs.at(-1)?.at(-1) === i - step) runs.at(-1).push(i); else runs.push([i]); });
       const long = runs.filter(run => run.length > 1);
       if (blend === 'equal' && long.reduce((n, run) => n + run.length, 0) % 2) long.findLast(run => run.length % 2).pop();
-      const at = new Map(spots.map(i => [i, 'dream'])), [many, few] = blend === 'strange' ? ['strange', 'plump'] : ['plump', 'strange'];
+      const at = new Map(spots.map(i => [i, 'dream']));
       long.reduce((n, run) => {
-        run.forEach((i, k) => { at.set(i, (blend === 'equal' ? (n + k) % 2 : k % 3 === 1 || k === run.length - 1 && k % 3 === 0) ? few : many); });
+        run.forEach((i, k) => { at.set(i, (blend === 'equal' ? (n + k) % 2 : k % 3 === 1 || k === run.length - 1 && k % 3 === 0) ? 'strange' : 'plump'); });
         return n + run.length;
       }, 0);
       const good = squares(at, spots), near = new Set(good.flat());
@@ -78,6 +78,75 @@ function crowned(spots, blend = 'plump') {
   }
   return best.at;
 }
+const COST = { plump: [1, 3], equal: [2, 2] };
+function refined(spots, start, blend) {
+  const { top, left, w, h } = bounds(spots), W = w + 2, rel = i => (rowOf(i) - top + 1) * W + colOf(i) - left + 1;
+  const at = new Int8Array(W * (h + 2)).fill(3), cover = new Int8Array(at.length), list = spots.map(rel), KEYS = ['dream', 'plump', 'strange'];
+  const price = [0, ...COST[blend]], total = [0, 0, 0], fair = () => blend !== 'equal' || total[1] === total[2];
+  const good = a => {
+    let p = 0, s = 0, d = 0;
+    for (const j of [a, a + 1, a + W, a + W + 1]) if (at[j] === 1) p++; else if (at[j] === 2) s++; else if (!at[j]) d++;
+    return p === 1 && s === 1 && d === 2;
+  };
+  const count = (a, n) => { if (good(a)) for (const j of [a, a + 1, a + W, a + W + 1]) cover[j] += n; };
+  const near = x => {
+    let n = 0;
+    for (const y of [x - W, x, x + W]) for (let j = y - 1; j < y + 2; j++) if (!at[j] && cover[j]) n++;
+    return n;
+  };
+  const put = (x, mark) => {
+    const was = at[x], had = near(x), gap = Math.abs(total[1] - total[2]), four = [x - W - 1, x - W, x - 1, x];
+    four.forEach(a => count(a, -1));
+    at[x] = mark;
+    four.forEach(a => count(a, 1));
+    total[was]--;
+    total[mark]++;
+    return (near(x) - had) * 100 - price[mark] + price[was] - (blend === 'equal' ? (Math.abs(total[1] - total[2]) - gap) * 25 : 0);
+  };
+  list.forEach(x => { at[x] = 0; total[0]++; });
+  let now = 0, seed = 7;
+  const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+  spots.forEach((i, k) => { now += put(list[k], KEYS.indexOf(start.get(i))); });
+  let top1 = now, kept = at.slice();
+  const turns = Math.min(260000, list.length * 5000);
+  for (let k = 0; k < turns; k++) {
+    const x = list[Math.floor(random() * list.length)], was = at[x], mark = (was + 1 + Math.floor(random() * 2)) % 3, gain = put(x, mark), heat = 45 * (1 - k / turns) + 1;
+    if (gain < 0 && random() > Math.exp(gain / heat)) put(x, was);
+    else if ((now += gain) > top1 && fair()) { top1 = now; kept = at.slice(); }
+  }
+  return new Map(spots.map((i, k) => [i, KEYS[kept[list[k]]]]));
+}
+const solved = new Map(), FLIP = { dream: 'dream', plump: 'strange', strange: 'plump' };
+function crowned(spots, blend, quick) {
+  if (blend === 'strange') return new Map([...crowned(spots, 'plump', quick)].map(([i, mark]) => [i, FLIP[mark]]));
+  const kind = blend || 'plump', { top, left, w } = bounds(spots), rel = i => (rowOf(i) - top) * w + colOf(i) - left;
+  const key = `${kind},${+!!quick},${w},${spots.map(rel).sort((a, b) => a - b).join()}`;
+  if (!solved.has(key)) {
+    const start = lined(spots, kind), seeds = new Set(squares(start, spots).flat().filter(i => start.get(i) === 'dream')).size;
+    const at = quick || seeds >= Math.floor(spots.length * 2 / 3) ? start : refined(spots, start, kind);
+    const n = mark => spots.filter(i => at.get(i) === mark).length;
+    solved.set(key, new Map(spots.map(i => [rel(i), n('strange') > n('plump') ? FLIP[at.get(i)] : at.get(i)])));
+  }
+  return new Map(spots.map(i => [i, solved.get(key).get(rel(i))]));
+}
+function row(p, s) {
+  const [many, few, a, b] = p < s ? ['strange', 'plump', p, s - p] : ['plump', 'strange', s, p - s];
+  return Array.from({ length: a }, (_, k) => [many, ...(k && k < b ? [many] : []), few]).flat().concat(b ? [many] : []);
+}
+function nested(id, have, cells) {
+  const p = Math.min(have.plump, have.strange * 2), s = Math.min(have.strange, have.plump * 2), n = Math.min(p + s, Math.floor(cells / 3));
+  if (n < 2) return pattern('dream', [id], rect(12, 12, 2, 2));
+  const few = Math.min(Math.max(Math.round(n * s / (p + s)), Math.ceil(n / 3)), Math.floor(n * 2 / 3)), forms = [];
+  for (let k = 1; k <= n >> 1; k++) {
+    const rows = Array.from({ length: k }, (_, j) => {
+      const share = v => Math.floor(v * (j + 1) / k) - Math.floor(v * j / k), long = share(n), odd = share(few);
+      return [long - odd, odd];
+    });
+    if (rows.every(([a, b]) => a && b && a <= b * 2 && b <= a * 2 && a + b <= SIDE)) forms.push(rows);
+  }
+  const wide = rows => Math.max(...rows.map(([a, b]) => a + b)), rows = forms.reduce((a, b) => wide(b) + b.length * 3 < wide(a) + a.length * 3 ? b : a);
+  return rows.flatMap(([a, b], k) => [0, 1, 2].flatMap(y => row(a, b).map((mark, x) => ({ i: (12 + k * 3 + y) * COLS + 12 + x, crop: id, mark: y === 1 ? mark : 'dream' }))));
+}
 function pattern(goal, kinds, spots, free, ratio) {
   if (!spots.length) return [];
   const { top, left, w, h } = bounds(spots), n = kinds.length;
@@ -88,7 +157,7 @@ function pattern(goal, kinds, spots, free, ratio) {
     return [...pattern(goal, kinds.slice(0, half), spots.filter(first), free, ratio), ...pattern(goal, kinds.slice(half), spots.filter(i => !first(i)), free, ratio)];
   }
   if (goal === 'dream') {
-    const at = crowned(spots, ratio);
+    const at = crowned(spots, ratio, free === 'quick');
     return spots.map(i => ({ i, crop: kinds[0], mark: at.get(i) }));
   }
   const rows = goal === 'both' && w > 1 && n > 1 && n <= h && bands(h, n, ratio);
@@ -115,12 +184,13 @@ function samples() {
 }
 
 const KEY = 'petit-farm';
-let state = { v: 4, cur: 0, layouts: samples(), names: {}, custom: [], order: [], brush: { goal: 'plump', crops: ['tomato'], size: [3, 3], shape: 'rect', count: 36 }, view: 'same', feed: {} };
+let state = { v: 4, cur: 0, layouts: samples(), names: {}, custom: [], order: [], brush: { goal: 'plump', crops: ['tomato'], size: [3, 3], shape: 'rect', count: 36, have: { plump: 2, strange: 1 } }, view: 'same', feed: {} };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved?.v === 4) state = { ...state, ...saved, custom: saved.custom.filter(c => /^my\d+$/.test(c.id)).map(c => ({ ...c, color: /^#[\da-f]{6}$/i.test(c.color) ? c.color : '#2E9C8F' })) };
 } catch {}
 if (!['same', 'mix', 'quad'].includes(state.view)) state.view = 'same';
+state.brush = { ...state.brush, have: { plump: 2, strange: 1, ...state.brush.have } };
 state.feed = { mode: 'spot', count: 30, first: 'both', by: 'any', crops: [], ...state.feed };
 let sel = null, brushCrop = null, editing = null, tab = 'plan', zoom = 3, cursor = (ROWS / 2) * COLS + COLS / 2, keys = false;
 
@@ -205,7 +275,7 @@ function study(list = plan().fields.flatMap(f => f.cells)) {
   return info;
 }
 
-const WORTH = { plump: x => x.same, strange: x => x.mix, both: x => x.same + x.mix, dream: x => x.seed * 100 };
+const WORTH = { plump: x => x.same, strange: x => x.mix, both: x => x.same + x.mix };
 function gather(full, n) {
   const on = new Set(full), near = i => around(i).filter(j => on.has(j)).length;
   const poorest = () => [...on].reduce((a, b) => near(b) < near(a) ? b : a);
@@ -245,9 +315,9 @@ function best(goal, crops, n, ratio) {
   return top.cells;
 }
 function auto() {
-  const { goal, crops, count } = state.brush, ratio = shareOf(state.brush), n = crops.length;
-  if (mixed(goal) || n === 1) return best(goal, crops, count, ratio);
-  const blocks = crops.map((id, k) => Math.floor(count / n) + (k < count % n)).flatMap((size, k) => size ? [best(goal, [crops[k]], size, ratio)] : []);
+  const { goal, crops, count, ratio } = state.brush, n = crops.length, dream = goal === 'dream';
+  if (!dream && (mixed(goal) || n === 1)) return best(goal, crops, count, ratio);
+  const blocks = crops.map((id, k) => Math.floor(count / n) + (k < count % n)).flatMap((size, k) => dream ? [nested(crops[k], state.brush.have, size)] : size ? [best(goal, [crops[k]], size)] : []);
   const boxes = blocks.map(b => bounds(b.map(x => x.i))), w = Math.max(...boxes.map(b => b.w)), h = Math.max(...boxes.map(b => b.h));
   const across = n < 4 ? n : Math.ceil(Math.sqrt(n));
   return blocks.flatMap((b, k) => b.map(x => ({ ...x, i: x.i + (Math.floor(k / across) * h + 1 - boxes[k].top) * COLS + k % across * w + 1 - boxes[k].left })));
@@ -357,12 +427,36 @@ function feeding(info) {
   const top = line.length && upTo(Math.ceil(line.length / 4)), next = line.length && upTo(Math.ceil(line.length * 2 / 3));
   return new Map(line.slice(0, next).map(([i], k) => [i, k < top ? 'feed' : 'feed next']));
 }
+const bloomIcon = '<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-bloom"/></svg>';
+const tints = id => (RADIANT[id] || '').split(' ').filter(Boolean).map((word, k) => {
+  const [, tint, own] = word.match(/(\D+)(\d?)/), [name, base] = CROWNS[tint];
+  return { tint, name, hue: id === 'melon' && tint === 'aqua' ? 'teal' : base, need: +own || (k < 3 ? 2 : 4) };
+});
+const tintOf = f => f.goal === 'dream' && cropsOf(f).length === 1 && tints(cropsOf(f)[0]).find(x => x.tint === f.ring);
+function blooms() {
+  const taken = new Set([...plan().fields.flatMap(f => f.cells.map(x => x.i)), ...plan().scares]), out = new Map();
+  plan().fields.forEach(f => {
+    const own = tintOf(f);
+    if (own) f.cells.flatMap(x => around(x.i)).forEach(i => { if (!taken.has(i) && !out.has(i)) out.set(i, own.hue); });
+  });
+  return out;
+}
 function drawMap(info) {
   const stats = tab === 'stats', feed = tab === 'feed' && feeding(info);
   const watch = guards();
   $('scares').replaceChildren(...watch.flatMap((cells, k) => [...(feed ? [] : fence(cells)), post(plan().scares[k], cells.size)]));
   $('watch').textContent = watch.reduce((n, c) => n + c.size, 0);
   $('watchBox').hidden = !watch.length;
+  const ring = blooms();
+  $('bloomBox').hidden = !ring.size;
+  $('bloom').textContent = `${ring.size}칸`;
+  $('blooms').replaceChildren(...[...ring].map(([i, hue]) => {
+    const d = document.createElement('div');
+    d.className = `bloom h-${hue}`;
+    d.style.cssText = `--r:${rowOf(i)};--c:${colOf(i)}`;
+    d.innerHTML = bloomIcon;
+    return d;
+  }));
   $('fields').replaceChildren(...plan().fields.flatMap(f => {
     const has = new Set(f.cells.map(x => x.i));
     return f.cells.map(x => {
@@ -389,7 +483,7 @@ function setZoom(k, x = view.clientWidth / 2, y = view.clientHeight / 2) {
   $('zoomIn').disabled = zoom === ZOOMS.length - 1;
 }
 function showAll() {
-  const spots = [...plan().scares, ...plan().fields.flatMap(f => f.cells.map(x => x.i))];
+  const spots = [...plan().scares, ...blooms().keys(), ...plan().fields.flatMap(f => f.cells.map(x => x.i))];
   const b = spots.length ? bounds(spots) : { top: ROWS / 2 - 4, left: COLS / 2 - 6, w: 12, h: 8 };
   setZoom(Math.max(0, ZOOMS.findLastIndex(s => s < 60 && s * (b.w + 2) <= view.clientWidth && s * (b.h + 2) <= view.clientHeight)));
   const s = ZOOMS[zoom];
@@ -456,9 +550,9 @@ function neighbors(i) {
 const lacking = t => mixed(t.goal) && cropsOf(t).length < 2;
 const active = () => state.brush.crops.includes(brushCrop) ? brushCrop : state.brush.crops[0];
 const sow = i => pattern(state.brush.goal, mixed(state.brush.goal) ? state.brush.crops : [active()], [i], true);
-function addField(cells, free, ratio) {
+function addField(cells, free, ratio, blend = state.brush.blend || 'plump') {
   const p = plan(), b = state.brush, id = Math.max(0, ...p.fields.map(f => f.id)) + 1;
-  const f = { id, name: `밭 ${id}`, goal: b.goal, crops: [...b.crops], ratio, blend: b.blend || 'plump', free, cells };
+  const f = { id, name: `밭 ${id}`, goal: b.goal, crops: [...b.crops], ratio, blend, ring: b.ring, free, cells };
   p.fields.push(f);
   return f;
 }
@@ -466,7 +560,7 @@ function plant(i) {
   const a = aim(i);
   if (a.why) { say(a.why); return; }
   remember();
-  addField(a.cells, a.free, state.brush.ratio || 'even');
+  addField(a.cells, a.free, state.brush.ratio || 'even', state.brush.shape === 'auto' ? '' : undefined);
   changed();
 }
 let kept = false;
@@ -480,11 +574,11 @@ function joining(f, x) {
   const avoid = both ? line : [...side, ...line];
   return { ...x, crop: [x.crop, ...f.crops].find(id => !avoid.includes(id)) || x.crop };
 }
-function remark(f) {
+function remark(f, done) {
   if (f.goal !== 'dream') return;
   new Set(f.cells.map(x => x.crop)).forEach(id => {
     const own = f.cells.filter(x => x.crop === id);
-    pattern('dream', [id], own.map(x => x.i), true, f.blend).forEach((x, k) => { own[k].mark = x.mark; });
+    pattern('dream', [id], own.map(x => x.i), done || 'quick', f.blend).forEach((x, k) => { own[k].mark = x.mark; });
   });
 }
 function draw(i, stroke) {
@@ -638,6 +732,7 @@ map.addEventListener('pointerup', e => {
   lift(e);
   if (!drag) return;
   const d = drop();
+  if (d.kind === 'draw' && d.stroke?.goal === 'dream') { remark(d.stroke, true); changed(); }
   if (d.kind === 'pan' && !d.moved) press(d.from);
   if (d.kind === 'scare' && !d.moved) tap(d.from);
   else if (d.kind === 'scare' && d.to != null && d.to !== d.from) {
@@ -723,7 +818,7 @@ function setShare(key, value) {
   if (t[key] === value) return;
   if (sel) remember();
   t[key] = value;
-  if (sel) repaint(t);
+  if (sel && key !== 'ring') repaint(t);
   changed();
 }
 function reorder(list, id, to) {
@@ -815,7 +910,7 @@ function drawPanel(info) {
   const bad = f ? (x ? [x] : f.cells).filter(y => !info.get(y.i).ok) : [];
   const short = !x && !(f && f.free) && list.length - kindsIn(f ? f.cells : b.shape === 'auto' ? auto() : pattern(goal, b.crops, rect(12, 12, ...b.size), false, shareOf(b)));
   const trouble = !x && lacking(t) ? '작물 2종 이상 필요'
-    : bad.length ? `조건에 안 맞는 칸 ${bad.length}`
+    : bad.length ? `${goal === 'dream' ? '환상을 노릴 수 없는 칸' : '조건에 안 맞는 칸'} ${bad.length}`
     : short > 0 && (f || ['rect', 'auto'].includes(b.shape)) ? `고른 작물 ${list.length}종 중 ${list.length - short}종만 들어감` : '';
   $('how').textContent = trouble;
 
@@ -835,14 +930,24 @@ function drawPanel(info) {
   const rest = plan().limit - used();
   $('countRest').textContent = rest > 0 ? `남은 ${rest}칸에 맞추기` : '남은 칸 없음';
   $('countRest').disabled = rest <= 0;
-  $('toolNote').textContent = shape === 'auto' ? autoNote() : '';
+  const dream = goal === 'dream' && !x;
+  $('autoName').textContent = goal === 'dream' ? '가진 수' : '자동';
+  $('haveTool').hidden = goal !== 'dream';
+  $('countRest').hidden = goal === 'dream';
+  $('countName').textContent = goal === 'dream' ? '최대 칸 수' : '칸 수';
+  all('[data-have]').forEach(n => { if (document.activeElement !== n) n.value = b.have[n.dataset.have]; });
+  $('toolNote').textContent = dream && (f || ['rect', 'auto'].includes(shape)) ? dreamNote(f ? f.cells : shape === 'auto' ? auto() : pattern(goal, b.crops, rect(12, 12, ...b.size), false, b.blend)) : shape === 'auto' && !f ? autoNote() : '';
+  const tint = dream && list.length === 1 ? tints(list[0]) : [];
+  $('ring').hidden = !tint.length || !!editing;
+  $('ringPick').replaceChildren(new Option('안 심음', ''), ...tint.map(y => new Option(`${y.name} (${HUES[y.hue]} ${y.need}포기)`, y.tint)));
+  $('ringPick').value = tint.some(y => y.tint === t.ring) ? t.ring : '';
 
   const choose = !f && b.shape === 'free', even = (t.ratio || 'even') === 'even';
   const room = shape === 'auto' && goal === 'both' ? bounds(auto().map(y => y.i)) : box;
   const differs = list.length > 1 && list.length <= room.h && room.w > 1 && new Set(Object.keys(share).map(k => bands(room.h, list.length, k).join())).size > 1;
   $('ratio').hidden = goal !== 'both' || !!x || choose || !!editing || !differs;
   all('[data-ratio]').forEach(n => { n.ariaChecked = n.dataset.ratio === (t.ratio || (f?.free ? '' : 'even')); });
-  $('blend').hidden = goal !== 'dream' || !!x || !!editing;
+  $('blend').hidden = !dream || !!editing || shape === 'auto';
   all('[data-blend]').forEach(n => { n.ariaChecked = n.dataset.blend === (t.blend || (f ? '' : 'plump')); });
   const rank = !$('ratio').hidden && !even && list.length > 1;
   $('ratioTip').hidden = !rank;
@@ -876,14 +981,9 @@ function drawPanel(info) {
   $('cropNext').disabled = peers.at(-1) === c;
 }
 const PLUS = '<svg class="ico plus" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 8v16M8 16h16"/></svg>';
-function crowns(cells) {
-  const info = study(cells), at = new Map(cells.map(x => [x.i, x])), gone = new Set();
-  return cells.map(x => x.i).sort((a, b) => a - b).filter(i => {
-    const four = [i, i + 1, i + COLS, i + COLS + 1], q = four.map(j => at.get(j));
-    if (!info.get(i).quad || q.some(x => !x || gone.has(x.i) || x.crop !== q[0].crop) || q.map(x => x.mark).sort().join() !== 'dream,dream,plump,strange') return false;
-    four.forEach(j => gone.add(j));
-    return true;
-  }).length;
+function dreamNote(cells) {
+  const info = study(cells), n = mark => cells.filter(x => x.mark === mark).length;
+  return `풍성 ${n('plump')}, 기이 ${n('strange')}, 노리는 씨앗 ${cells.filter(x => info.get(x.i).seed).length}`;
 }
 function autoNote() {
   const cells = auto(), info = [...study(cells).values()], box = bounds(cells.map(x => x.i));
@@ -892,7 +992,6 @@ function autoNote() {
     plump: () => `같은 작물 평균 ${mean('same')}칸`,
     strange: () => `다른 작물 평균 ${mean('mix')}종`,
     both: () => `같은 작물 ${mean('same')}칸, 다른 작물 ${mean('mix')}종`,
-    dream: () => `풍성 ${cells.filter(x => x.mark === 'plump').length}, 기이 ${cells.filter(x => x.mark === 'strange').length}, 환상 최대 ${crowns(cells)}개`,
   }[state.brush.goal]();
 }
 function drawPalette() {
@@ -1012,10 +1111,7 @@ const RADIANT = {
 function drawRadiant() {
   $('radiant').replaceChildren(...sorted(CROPS).map(c => {
     const li = document.createElement('li');
-    li.innerHTML = `<b>${icon(c)}<span></span></b><ul>${RADIANT[c.id].split(' ').map((word, k) => {
-      const [, id, own] = word.match(/(\D+)(\d?)/), [name, base] = CROWNS[id], hue = c.id === 'melon' && id === 'aqua' ? 'teal' : base;
-      return `<li><i class="h-${hue}"></i>${name} <small>${HUES[hue]} ${own || (k < 3 ? 2 : 4)}</small></li>`;
-    }).join('')}</ul>`;
+    li.innerHTML = `<b>${icon(c)}<span></span></b><ul>${tints(c.id).map(y => `<li><i class="h-${y.hue}"></i>${y.name} <small>${HUES[y.hue]} ${y.need}</small></li>`).join('')}</ul>`;
     li.querySelector('span').textContent = nameOf(c);
     return li;
   }));
@@ -1082,7 +1178,7 @@ $('orderReset').onclick = () => { state.order = []; changed(); };
 $('cropBack').onclick = () => shift(-1);
 $('cropNext').onclick = () => shift(1);
 const fit = (n, top) => Math.min(Math.max(Math.round(n) || 1, 1), top);
-function setCount(n) { state.brush.count = fit(n, SIDE * SIDE); changed(); }
+function setCount(n) { state.brush.count = Math.max(fit(n, SIDE * SIDE), state.brush.goal === 'dream' ? state.brush.crops.length * 4 : 1); changed(); }
 $('count').oninput = e => { if (+e.target.value) setCount(+e.target.value); };
 $('count').onblur = e => { e.target.value = state.brush.count; };
 $('limit').oninput = e => { if (+e.target.value) { plan().limit = fit(+e.target.value, MAX); changed(); } };
@@ -1090,6 +1186,19 @@ $('limit').onblur = e => { e.target.value = plan().limit; };
 $('feedCount').oninput = e => { if (+e.target.value) { state.feed.count = fit(+e.target.value, 999); changed(); } };
 $('feedCount').onblur = e => { e.target.value = state.feed.count; };
 $('limit').onfocus = $('count').onfocus = $('feedCount').onfocus = e => e.target.select();
+all('[data-have]').forEach(n => {
+  n.oninput = () => { if (+n.value) { state.brush.have[n.dataset.have] = fit(+n.value, MAX); changed(); } };
+  n.onblur = () => { n.value = state.brush.have[n.dataset.have]; };
+  n.onfocus = () => n.select();
+});
+all('[data-more]').forEach(n => {
+  n.onclick = () => {
+    const [mark, step] = n.dataset.more.split(',');
+    state.brush.have[mark] = fit(state.brush.have[mark] + +step, MAX);
+    changed();
+  };
+});
+$('ringPick').onchange = e => setShare('ring', e.target.value);
 $('countDown').onclick = () => setCount(state.brush.count - 1);
 $('countUp').onclick = () => setCount(state.brush.count + 1);
 $('countRest').onclick = () => setCount(plan().limit - used());
@@ -1187,7 +1296,7 @@ $('savePng').onclick = e => {
   const b = e.currentTarget, p = plan(), S = 52, P = 28;
   const flash = text => { b.textContent = text; setTimeout(() => { b.textContent = '그림 저장'; }, 1600); };
   if (!p.fields.length) { flash('밭 없음'); return; }
-  const spots = p.fields.flatMap(f => f.cells.map(x => x.i)), box = bounds([...spots, ...p.scares]), wide = box.w * S, tall = box.h * S;
+  const spots = p.fields.flatMap(f => f.cells.map(x => x.i)), ring = blooms(), box = bounds([...spots, ...p.scares, ...ring.keys()]), wide = box.w * S, tall = box.h * S;
   const esc = s => s.replace(/[&<>"]/g, ch => `&#${ch.charCodeAt(0)};`);
   const css = getComputedStyle(document.body), color = (kind, k) => css.getPropertyValue(`--${kind}-${k}`);
   const art = p.fields.map(f => {
@@ -1201,17 +1310,18 @@ $('savePng').onclick = e => {
     }).join('');
   }).join('');
   const spot = i => `translate(${(colOf(i) - box.left) * S} ${(rowOf(i) - box.top) * S})`;
+  const petals = [...ring].map(([i, hue]) => `<svg x="${(colOf(i) - box.left) * S + 9}" y="${(rowOf(i) - box.top) * S + 9}" width="${S - 18}" height="${S - 18}" viewBox="0 0 32 32" color="${css.getPropertyValue(`--hue-${hue}`)}">${$('i-bloom').innerHTML}</svg>`).join('');
   const posts = guards().map((cells, k) => [...cells].map(i => {
     const on = edges(i, j => cells.has(j)).split(' ');
     const line = [['n', `0 0 H${S}`], ['s', `0 ${S} H${S}`], ['w', `0 0 V${S}`], ['e', `${S} 0 V${S}`]].filter(a => !on.includes(a[0])).map(a => `M${a[1]}`).join('');
     return line && `<path transform="${spot(i)}" d="${line}" stroke="${css.getPropertyValue('--star')}" stroke-width="4" stroke-dasharray="13 9"/>`;
   }).join('') + `<svg x="${(colOf(p.scares[k]) - box.left) * S + 5}" y="${(rowOf(p.scares[k]) - box.top) * S + 5}" width="${S - 10}" height="${S - 10}" viewBox="0 0 32 32">${$('i-scare').innerHTML}</svg>`).join('');
-  const lines = p.fields.map(f => `${f.name}: ${GOALS[f.goal]}, ${[...new Set(f.cells.map(x => nameOf(crop(x.crop))))].join('·')} ${f.cells.length}칸`);
+  const lines = p.fields.map(f => `${f.name}: ${GOALS[f.goal]}, ${[...new Set(f.cells.map(x => nameOf(crop(x.crop))))].join('·')} ${f.cells.length}칸${tintOf(f) ? `, 둘레에 ${HUES[tintOf(f).hue]} 꽃` : ''}`);
   const pen = document.createElement('canvas').getContext('2d');
   pen.font = '15px "Malgun Gothic", sans-serif';
   const list = lines.map((t, k) => `<text x="0" y="${k * 24}">${esc(t)}</text>`).join('');
   const w = Math.max(420, wide + P * 2, ...lines.map(t => Math.ceil(pen.measureText(t).width) + P * 2)), h = tall + P * 3 + 36 + p.fields.length * 24;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" font-family="Malgun Gothic, sans-serif" font-size="15" fill="${css.getPropertyValue('--ink')}"><rect width="100%" height="100%" fill="${css.getPropertyValue('--paper')}"/><text x="${P}" y="${P + 14}" font-size="20" font-weight="700">${esc(p.name)} (${spots.length}칸)</text><g transform="translate(${P} ${P + 36})">${art}${posts}</g><g transform="translate(${P} ${tall + P * 2 + 46})">${list}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" font-family="Malgun Gothic, sans-serif" font-size="15" fill="${css.getPropertyValue('--ink')}"><rect width="100%" height="100%" fill="${css.getPropertyValue('--paper')}"/><text x="${P}" y="${P + 14}" font-size="20" font-weight="700">${esc(p.name)} (${spots.length}칸)</text><g transform="translate(${P} ${P + 36})">${petals}${art}${posts}</g><g transform="translate(${P} ${tall + P * 2 + 46})">${list}</g></svg>`;
   const img = new Image();
   img.onload = () => {
     const cv = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 });

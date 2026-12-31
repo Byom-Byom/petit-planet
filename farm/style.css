@@ -8,6 +8,7 @@
   --fill-strange: #42317a; --rim-strange: #b9a2ff;
   --fill-both: #17584a; --rim-both: #55dcb0;
   --fill-dream: #742850; --rim-dream: #ff8fc0;
+  --hue-red: #e2506c; --hue-yellow: #e6a31c; --hue-green: #5da23b; --hue-teal: #2ba79f; --hue-blue: #5a7fe0; --hue-purple: #9a6ae0;
 }
 :root[data-theme=light] {
   color-scheme: light; scrollbar-color: #b9ae99 var(--paper);
@@ -123,7 +124,9 @@ dt i, .goals i, .key i, .rules h3 i { flex: none; width: 13px; height: 13px; bor
 .on.feed b { top: 5px; }
 .on.feed.next::after { border-style: dashed; }
 .on.feed::after { content: ""; position: absolute; inset: 3px; border: 2px solid var(--star); border-radius: 6px; }
-#scares { pointer-events: none; }
+#scares, #blooms { pointer-events: none; }
+.bloom { position: absolute; left: calc(var(--c) * var(--cell)); top: calc(var(--r) * var(--cell)); width: var(--cell); height: var(--cell); display: grid; place-items: center; color: var(--hue); }
+.bloom .ico { width: 62%; height: 62%; }
 .post .ico { width: 88%; height: 88%; }
 .post.on-hover { opacity: .7; }
 .post.idle i { background: #b02e1c; }
@@ -156,6 +159,8 @@ h3 { display: flex; align-items: baseline; justify-content: space-between; margi
 #how, .key { margin-top: 7px; font-size: 13px; }
 #how { min-height: 18px; line-height: 18px; color: var(--warn); }
 #toolNote { color: var(--soft); font-size: 13px; font-weight: 400; }
+#haveTool input { width: 40px; padding: 0; font-weight: 700; text-align: center; appearance: textfield; border-color: transparent; background: none; }
+#haveTool input::-webkit-inner-spin-button { appearance: none; }
 #sizeTool, #autoTool { display: grid; align-content: start; gap: 6px; height: 78px; margin-top: 6px; }
 [data-size], #countRest { padding-top: 3px; }
 #count { margin: 0 4px; }
@@ -193,8 +198,9 @@ h3 { display: flex; align-items: baseline; justify-content: space-between; margi
 .feeds .key i.dashed { border-style: dashed; }
 #feedCrops { height: auto; flex-wrap: wrap; margin: 8px 0 0; }
 #feedCrops > * { flex: none; width: 44px; }
-#ratio, #blend { margin-bottom: 8px; }
-#ratio h3, #blend h3 { margin-top: 12px; }
+#ratio, #blend, #ring { margin-bottom: 8px; }
+:is(#ratio, #blend, #ring) h3 { margin-top: 12px; }
+#ringPick { width: 100%; }
 .tip { color: var(--soft); font-size: 13px; font-weight: 400; }
 .sort { cursor: grab; touch-action: none; }
 .key { display: flex; align-items: center; gap: 6px; }
@@ -234,7 +240,7 @@ tbody .ico { width: 32px; height: 32px; }
 #radiant ul li { margin: 0; padding: 0; white-space: nowrap; }
 #radiant small { color: var(--soft); font-size: 13px; }
 .rules :is(#radiant, .hues) i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; background: var(--hue); }
-.h-red { --hue: #e2506c; } .h-yellow { --hue: #e6a31c; } .h-green { --hue: #5da23b; } .h-teal { --hue: #2ba79f; } .h-blue { --hue: #5a7fe0; } .h-purple { --hue: #9a6ae0; }
+.h-red { --hue: var(--hue-red); } .h-yellow { --hue: var(--hue-yellow); } .h-green { --hue: var(--hue-green); } .h-teal { --hue: var(--hue-teal); } .h-blue { --hue: var(--hue-blue); } .h-purple { --hue: var(--hue-purple); }
 .rules ul + p, .rules p + p, .rules dl + p, .rules p + ul, .rules p + dl { margin-top: 10px; }
 .rules li { position: relative; padding-left: 16px; }
 .rules li + li { margin-top: 6px; }

@@ -64,6 +64,7 @@
     <div class="step"><label for="limit">보유 칸</label><input id="limit" type="number" inputmode="numeric" min="1" max="90"></div>
     <p class="used">배치한 칸 <output id="used"></output></p>
     <p class="used" id="watchBox" hidden>허수아비가 맡은 칸 <output id="watch"></output></p>
+    <p class="used" id="bloomBox" hidden>둘레 꽃 <output id="bloom"></output></p>
     <dl class="sum">
       <div><dt><i class="m-plump"></i>풍성</dt><dd id="sum-plump"></dd></div>
       <div><dt><i class="m-strange"></i>기이</dt><dd id="sum-strange"></dd></div>
@@ -78,7 +79,7 @@
 
   <section class="field" aria-label="맵">
     <div id="view" tabindex="0" role="application" aria-label="밭 맵. 화살표로 이동, Enter로 놓기·고르기·지우기" aria-describedby="where">
-      <div id="map"><div id="fields"></div><div id="scares"></div><div id="ghost"></div><div id="cursor" hidden></div></div>
+      <div id="map"><div id="blooms"></div><div id="fields"></div><div id="scares"></div><div id="ghost"></div><div id="cursor" hidden></div></div>
     </div>
     <p id="over" role="status"></p>
     <p id="say" role="status"></p>
@@ -122,7 +123,7 @@
     <h3><span id="sizeHead"></span><span id="toolNote"></span></h3>
     <div class="set" id="shapes" role="radiogroup" aria-label="도구">
       <button type="button" role="radio" data-shape="rect">사각형</button>
-      <button type="button" role="radio" data-shape="auto">자동</button>
+      <button type="button" role="radio" data-shape="auto" id="autoName">자동</button>
       <button type="button" role="radio" data-shape="free">그리기</button>
       <button type="button" role="radio" data-shape="erase">지우개</button>
       <button type="button" role="radio" data-shape="scare">허수아비</button>
@@ -140,7 +141,11 @@
       </div>
     </div>
     <div id="autoTool" hidden>
-      <div class="step"><label for="count">칸 수</label><button type="button" id="countDown" aria-label="칸 수 줄이기"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><input id="count" type="number" inputmode="numeric" min="1" max="225"><button type="button" id="countUp" aria-label="칸 수 늘리기"><svg viewBox="0 0 12 12"><path d="M2 6h8M6 2v8"/></svg></button></div>
+      <div class="steps" id="haveTool">
+        <div class="step"><label for="have-plump">풍성</label><button type="button" data-more="plump,-1" aria-label="풍성 줄이기"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><input id="have-plump" data-have="plump" type="number" inputmode="numeric" min="1" max="90"><button type="button" data-more="plump,1" aria-label="풍성 늘리기"><svg viewBox="0 0 12 12"><path d="M2 6h8M6 2v8"/></svg></button></div>
+        <div class="step"><label for="have-strange">기이</label><button type="button" data-more="strange,-1" aria-label="기이 줄이기"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><input id="have-strange" data-have="strange" type="number" inputmode="numeric" min="1" max="90"><button type="button" data-more="strange,1" aria-label="기이 늘리기"><svg viewBox="0 0 12 12"><path d="M2 6h8M6 2v8"/></svg></button></div>
+      </div>
+      <div class="step"><label for="count" id="countName">칸 수</label><button type="button" id="countDown" aria-label="칸 수 줄이기"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><input id="count" type="number" inputmode="numeric" min="1" max="225"><button type="button" id="countUp" aria-label="칸 수 늘리기"><svg viewBox="0 0 12 12"><path d="M2 6h8M6 2v8"/></svg></button></div>
       <button type="button" id="countRest" class="btn"></button>
     </div>
 
@@ -161,6 +166,10 @@
         <button type="button" role="radio" data-blend="equal">1 : 1</button>
         <button type="button" role="radio" data-blend="strange">풍성 1 : 기이 2</button>
       </div>
+    </div>
+    <div id="ring" hidden>
+      <h3><label for="ringPick">둘레에 심을 꽃</label></h3>
+      <select id="ringPick"></select>
     </div>
     <div id="editor" class="rename" hidden>
       <button type="button" id="cropBack" class="btn arrow" aria-label="작물을 앞으로"><svg viewBox="0 0 12 12"><path d="M8 2L4 6l4 4"/></svg></button>
@@ -249,13 +258,15 @@
     <dl>
       <dt>확인된 규칙</dt><dd>환상은 농사 6레벨부터 키울 수 있습니다. 가로 2칸, 세로 2칸 안에 같은 작물의 다 자란 풍성과 기이가 함께 있을 때, 나머지 칸의 작물이 다 자라면 네 칸이 환상 하나로 합쳐질 수 있습니다. 환상이 되면 그 네 칸에 있던 풍성과 기이는 없어집니다. 풍성과 기이는 나란히 놓아도 되고 대각선으로 놓아도 됩니다.</dd>
       <dt>심는 방법</dt><dd>풍성과 기이가 나오면 수확하지 말고 삽으로 파내어 보관합니다. 맵에 「풍성」과 「기이」로 표시된 칸에 하나씩 옮겨 심고, 「씨앗」으로 표시된 칸에는 같은 작물의 씨앗을 심어 매일 물을 줍니다. 씨앗에 품질 향상 비료를 주면 환상이 될 확률이 높아집니다. 씨앗이 다 자랐는데도 환상이 되지 않았다면, 풍성과 기이는 그대로 두고 나머지 칸만 수확한 뒤 다시 심습니다. 세 번 수확하는 작물은 수확 횟수가 남아 있으면 다시 심지 않고 물과 비료만 주면 됩니다. 다 자란 풍성과 기이에는 물과 비료를 줄 수 없습니다.</dd>
-      <dt>배치 방식</dt><dd>풍성과 기이에 함께 닿는 씨앗이 많을수록 환상이 나올 확률이 높으므로, 그런 씨앗이 가장 많아지도록 배치합니다. 풍성과 기이가 하나씩이면 가로 3칸, 세로 2칸으로 놓아 씨앗 4개를, 풍성 2개와 기이 1개가 있으면 3×3으로 놓아 씨앗 6개를 함께 노릴 수 있습니다.</dd>
+      <dt>배치 방식</dt><dd>풍성과 기이에 함께 닿는 씨앗이 많을수록 환상이 나올 확률이 높으므로, 그런 씨앗이 가장 많아지도록 배치합니다. 풍성이나 기이 하나로 노릴 수 있는 씨앗은 평균 2개까지입니다.</dd>
+      <dt>가진 수</dt><dd>파내어 보관한 풍성과 기이의 수를 입력하면, 그 수로 가장 많은 씨앗을 노리는 배치를 만듭니다. 한쪽이 다른 쪽의 두 배를 넘으면 넘는 만큼은 사용하지 않습니다. 칸을 아끼려면 「최대 칸 수」를 줄이면 됩니다.</dd>
+      <dt>정해진 크기</dt><dd>「사각형」으로 크기를 정하면, 그 안에서 가장 많은 씨앗을 노리는 배치를 만듭니다. 크기에 따라 풍성과 기이를 한 줄로 놓거나, 두 개씩 붙인 묶음을 대각선으로 엇갈리게 놓습니다.</dd>
       <dt>비율</dt><dd>가진 수에 맞추어 고르면 됩니다. 「풍성 2 : 기이 1」은 기이를, 「풍성 1 : 기이 2」는 풍성을 되도록 적게 사용합니다. 「1 : 1」은 풍성과 기이를 같은 수로 배치하며, 크기에 따라 환상을 노릴 수 없는 칸이 남을 수 있습니다.</dd>
     </dl>
     <h3><i class="m-dream"></i>영롱한 환상 <small>색이 다른 환상</small></h3>
     <dl>
       <dt>확인된 규칙</dt><dd>농사 12레벨 과제를 마친 뒤부터 환상이 영롱한 환상으로 자랄 수 있습니다. 과제는 작물 350개와 환상 1개를 수확하는 것입니다. 작물마다 네 가지가 있으며, 주변 8칸에 정해진 색의 꽃이나 나무가 충분히 있으면 그 색이 나올 확률이 높아집니다. 색을 맞추어도 보통 환상이나 다른 색이 나올 수 있습니다.</dd>
-      <dt>심는 방법</dt><dd>환상을 노리는 밭의 둘레에 한 가지 색의 꽃을 모서리까지 빈칸 없이 심습니다. 꽃은 밭이 아닌 땅에 심어도 됩니다. 꽃봉오리도 인정되는지는 공략마다 설명이 다르므로, 꽃이 핀 뒤에 노리는 것이 안전합니다.</dd>
+      <dt>심는 방법</dt><dd>환상을 노리는 밭의 둘레에 한 가지 색의 꽃을 모서리까지 빈칸 없이 심습니다. 「배치」의 「둘레에 심을 꽃」에서 원하는 색을 고르면 꽃을 심을 칸이 맵에 표시됩니다. 꽃은 밭이 아닌 땅에 심어도 됩니다. 꽃봉오리도 인정되는지는 공략마다 설명이 다르므로, 꽃이 핀 뒤에 노리는 것이 안전합니다.</dd>
       <dt>판매가</dt><dd>하루 작물은 225, 이틀 작물은 450입니다. 작물마다 맨 뒤에 적힌 색은 270과 540으로 더 비쌉니다.</dd>
     </dl>
     <h4>작물마다 나오는 색과 주변에 필요한 식물의 수</h4>
@@ -320,6 +331,7 @@
 </main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bloom" viewBox="0 0 32 32"><g fill="currentColor"><circle cx="16" cy="8.500" r="6"/><circle cx="23.200" cy="13.700" r="6"/><circle cx="20.400" cy="22.100" r="6"/><circle cx="11.600" cy="22.100" r="6"/><circle cx="8.800" cy="13.700" r="6"/></g><circle cx="16" cy="16" r="4.200" fill="#FFF3C4"/></symbol>
   <symbol id="i-chili" viewBox="0 0 32 32"><path fill="#A01D17" d="M13 9c6-2 12 1 12 8 0 7-7 12-18 14 5-4 8-8 7-14-1-3-3-5-1-8z"/><path fill="#DB3A2D" d="M13 9c6-2 12 1 12 8 0 7-7 12-18 14 5-4 8-8 7-14-1-3-3-5-1-8z" transform="translate(1.14 1.38) scale(0.88)"/><ellipse cx="20" cy="14.5" rx="1.5" ry="3.6" fill="#fff" fill-opacity="0.45" transform="rotate(-18 20 14.5)"/><path fill="#356620" d="M11 10c0-3 2-5 5-5l1-4 3 1-1 3.5c4 .5 6 3 6 6-4-2.5-9-3-14-1.5z"/><path fill="#4E8A2F" d="M12 9c.5-2 2-3 4.5-3 3.5 0 5.5 1 6.8 3.2-3.6-1.2-7.6-1.3-11.3-.2z"/></symbol>
   <symbol id="i-rice" viewBox="0 0 32 32"><path fill="none" stroke="#6E8F2E" stroke-width="1.8" stroke-linecap="round" d="M8 31C9 20 12 9 21 5M9.5 23c4-7 8-9 12-9"/><g transform="translate(23 6) rotate(-62)"><ellipse rx="2.7" ry="4.5" fill="#B98A1E"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E9BC45"/></g><g transform="translate(27 10) rotate(-28)"><ellipse rx="2.7" ry="4.5" fill="#B98A1E"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E9BC45"/></g><g transform="translate(21.5 10.5) rotate(-30)"><ellipse rx="2.7" ry="4.5" fill="#B98A1E"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E9BC45"/></g><g transform="translate(26 17) rotate(-12)"><ellipse rx="2.7" ry="4.5" fill="#B98A1E"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E9BC45"/></g><g transform="translate(20 17) rotate(-18)"><ellipse rx="2.7" ry="4.5" fill="#B98A1E"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E9BC45"/></g><g transform="translate(23.5 24) rotate(-6)"><ellipse rx="2.7" ry="4.5" fill="#B98A1E"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E9BC45"/></g><g transform="translate(17.5 23.5) rotate(-10)"><ellipse rx="2.7" ry="4.5" fill="#B98A1E"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E9BC45"/></g><g transform="translate(15 6.5) rotate(50)"><ellipse rx="2.7" ry="4.5" fill="#B98A1E"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E9BC45"/></g><g transform="translate(10.5 11.5) rotate(32)"><ellipse rx="2.7" ry="4.5" fill="#B98A1E"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E9BC45"/></g></symbol>
   <symbol id="i-wheat" viewBox="0 0 32 32"><path fill="#A8772A" d="M15.1 12h1.8v19h-1.8z"/><g transform="translate(16 5.5) rotate(0)"><ellipse rx="2.7" ry="4.5" fill="#B57A1F"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E8AE4A"/></g><g transform="translate(11.2 10.5) rotate(-28)"><ellipse rx="2.7" ry="4.5" fill="#B57A1F"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E8AE4A"/></g><g transform="translate(20.8 10.5) rotate(28)"><ellipse rx="2.7" ry="4.5" fill="#B57A1F"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E8AE4A"/></g><g transform="translate(11.2 16.5) rotate(-28)"><ellipse rx="2.7" ry="4.5" fill="#B57A1F"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E8AE4A"/></g><g transform="translate(20.8 16.5) rotate(28)"><ellipse rx="2.7" ry="4.5" fill="#B57A1F"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E8AE4A"/></g><g transform="translate(11.2 22.5) rotate(-28)"><ellipse rx="2.7" ry="4.5" fill="#B57A1F"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E8AE4A"/></g><g transform="translate(20.8 22.5) rotate(28)"><ellipse rx="2.7" ry="4.5" fill="#B57A1F"/><ellipse cx="-.5" cy="-.5" rx="2" ry="3.7" fill="#E8AE4A"/></g></symbol>
