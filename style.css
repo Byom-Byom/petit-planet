@@ -206,7 +206,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #pick-list .head small { margin: 0; }
 #pick-list .none { padding: 8px; }
 #pick-list .line { display: flex; flex: 1; align-items: center; gap: 9px; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; line-height: 1.3; text-align: left; }
-#pick-list button:disabled { cursor: default; }
 #pick-list button:focus-visible { outline-offset: -3px; }
 #pick-list small { flex: none; margin-left: auto; color: var(--soft); font-size: 14px; }
 #pick-list .put { display: grid; flex: none; place-items: center; min-width: 46px; height: 28px; padding: 0 9px; border: 1px solid var(--edge); border-radius: 9px; background: none; font-size: 14px; line-height: 16px; white-space: nowrap; }

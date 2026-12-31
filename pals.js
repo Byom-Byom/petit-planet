@@ -259,7 +259,7 @@ function gripKey(e) {
 }
 
 const LOVE = '가장 좋아하는 것', LIKE = '선호하는 것', HATE = '싫어하는 것', OWN = '별지기가 고른 선물', LOG = '스타 코브', REST = '그 밖의 물건', ANY = '전체', SORTS = [ANY, '의상', '가구', '꽃'];
-let who, kind, sort;
+let who, kind, sort, undone = {};
 const tagged = (name, tag) => typeof ITEMS !== 'undefined' && ITEMS.some(i => i.name === name && i.tags.includes(tag));
 const covers = (names, want) => names.some(n => n === want || tagged(n, want));
 const wants = p => [...p.loves, ...p.likes];
@@ -268,6 +268,7 @@ const gave = (p, want) => lately(p, want) || covers(ever[p.id] || [], want);
 const owning = () => kind === OWN && !$('pick-word').value.trim();
 function openPicker(id) {
   who = palOf(id);
+  undone = {};
   ageGifts(id);
   kind = OWN;
   sort = ANY;
@@ -308,7 +309,7 @@ function listGifts(still) {
   };
   const head = (title, note) => `<li class="head"><h3>${title}</h3><small>${note}</small></li>`;
   const pick = i => `<li><button type="button" class="line" data-put="${esc(i.name)}">${what(i)}<span class="put" aria-hidden="true"></span></button></li>`;
-  const check = n => `<li><button type="button" class="line" data-name="${n}">${STAR}<span>${n}</span><small>${lately(who, n) ? '최근에 줌' : ''}</small></button></li>`;
+  const check = n => `<li><button type="button" class="line" data-name="${n}">${STAR}<span>${n}</span><small></small></button></li>`;
   const log = n => times(who.id, n) ? `${times(who.id, n)}번 줌` : '';
   let html;
   if (word) {
@@ -328,13 +329,21 @@ function listGifts(still) {
   $('pick-list').scrollTop = still === true ? top : 0;
   countPicked();
 }
+function mark(name) {
+  const id = who.id, on = gave(who, name), days = on ? (gifts[id] || []).filter(([, n]) => covers([n], name)) : (undone[name] || []).filter(([day]) => !given(id, day));
+  for (const [day, n] of days) give(id, on ? '' : n, day);
+  undone[name] = on ? days : [];
+  if (!on && days.length) return;
+  const old = ever[id] || [], was = typeof ITEMS === 'undefined' ? old : wants(who).filter(w => covers(old, w));
+  ever[id] = on ? was.filter(w => w !== name) : [...was, name];
+}
 function countPicked() {
   const word = $('pick-word').value.trim(), all = wants(who), left = all.filter(w => !gave(who, w)), many = `${picked(who).length}개 담음`;
   $('pick-rest').textContent = left.length ? `남은 빈칸: ${left.join(', ')}` : `별지기님의 ${who.name}에 대한 애정이 확인되었어요!`;
-  $('pick-note').textContent = word ? `전체 물건에서 찾음, ${many}` : kind === LOG ? `${all.length - left.length} / ${all.length} 채움, 누르면 준 것으로 기록` : kind === OWN ? `${many}, 「자주」를 누르면 카드에 색 테두리` : many;
+  $('pick-note').textContent = word ? `전체 물건에서 찾음, ${many}` : kind === LOG ? `${all.length - left.length} / ${all.length} 채움, 누르면 기록, 다시 누르면 취소` : kind === OWN ? `${many}, 「자주」를 누르면 카드에 색 테두리` : many;
   for (const b of $('pick-list').querySelectorAll('[data-name]')) {
     const on = !left.includes(b.dataset.name);
-    b.disabled = lately(who, b.dataset.name);
+    b.querySelector('small').textContent = lately(who, b.dataset.name) ? '최근에 줌' : '';
     b.setAttribute('aria-pressed', on);
     b.querySelector('.star').classList.toggle('on', on);
   }
@@ -420,8 +429,7 @@ function startPals() {
     } else if (main) {
       often[who.id] = flip(often[who.id] || [], main);
     } else if (name) {
-      const old = ever[who.id] || [];
-      ever[who.id] = flip(typeof ITEMS === 'undefined' ? old : wants(who).filter(w => covers(old, w)), name);
+      mark(name);
     } else return;
     save();
     countPicked();
